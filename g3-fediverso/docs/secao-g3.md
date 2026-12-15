@@ -17,42 +17,43 @@ A federação exige TLS. Está resolvido no próprio docker compose: um Caddy co
 - **Escutar cada instância localmente** (stream de hashtag com local=True, um token por instância), para não receber o mesmo post duas vezes por causa da federação.
 - **Fallback por polling** com since_id em /api/v1/timelines/tag/:tag, para quando o websocket cair.
 - **Idempotência:** ID urn:ngsi-ld:CitizenReport:<sha256(uri do status)> e upsert em lote.
-- **Geolocalização:** o município sai da instância ou da hashtag; o local, de um gazetteer de bairros e vias, casando nomes como "BR-101" com RoadSegment do G1 (refRoadSegment).
-- **Categorização inicial** por hashtag e palavras-chave (#transito/#trânsito, #onibus, #saude, #seguranca), com e sem acento. Classificação com LLM é tarefa do G4.
+- **Geolocalização:** o município sai da instância ou da hashtag; o local, de um gazetteer de bairros e vias, casando nomes como "BR-101" com o RoadSegment do G1 (refRoadSegment).
+- **Categorização inicial** por hashtag e palavras-chave (#transito/#trânsito, #onibus, #saude, #seguranca), com e sem acento, gerando o `theme` do contrato (#onibus vira `transporte`). Classificação com LLM é tarefa do G4.
 - **LGPD:** autor só como hash com salt; coordenadas com 3 casas decimais (cerca de 100 m); sem handle nem menções a pessoas no texto; o vínculo entre relato e post original fica num SQLite privado do bot, fora do Orion.
 
-## Contrato para fechar na semana 1
+## Contrato do CitizenReport
 
-CitizenReport baseado no modelo Open311 (service_requests, do Smart Data Models). Esboço para levar ao G1, dono do @context:
+O G1 publicou o schema em `contrato/schemas/CitizenReport.schema.json`. Os campos obrigatórios são `theme`, `municipality`, `location`, `channel` e `description`. O schema se descreve como "base Open311", mas não usa nomes do Open311; como aceita campos extras, o G3 acrescenta alguns do Open311 como opcionais (proposta, a confirmar com o G1).
 
 ```json
 {
   "id": "urn:ngsi-ld:CitizenReport:<sha256>",
   "type": "CitizenReport",
-  "service_request_id": {"type": "Property", "value": "<sha256>"},
-  "service_code": {"type": "Property", "value": "traffic"},
-  "service_name": {"type": "Property", "value": "Trânsito"},
+  "theme": {"type": "Property", "value": "transito"},
   "description": {"type": "Property", "value": "Ônibus parado há 40 min na BR-101 sentido Natal"},
+  "channel": {"type": "Property", "value": "fediverse"},
+  "municipality": {"type": "Relationship", "object": "urn:ngsi-ld:Municipality:Parnamirim"},
+  "location": {"type": "GeoProperty", "value": {"type": "Point", "coordinates": [-35.263, -5.916]}},
+  "service_request_id": {"type": "Property", "value": "<sha256>"},
   "requested_datetime": {"type": "Property", "value": {"@type": "DateTime", "@value": "2026-12-20T07:42:00Z"}},
   "status": {"type": "Property", "value": "open"},
-  "jurisdiction_id": {"type": "Property", "value": "parnamirim"},
   "address_string": {"type": "Property", "value": "BR-101 sentido Natal, Parnamirim"},
-  "location": {"type": "GeoProperty", "value": {"type": "Point", "coordinates": [-35.215, -5.861]}},
-  "channel": {"type": "Property", "value": "fediverse"},
   "reporterPseudonym": {"type": "Property", "value": "<hash>"},
-  "refMunicipality": {"type": "Relationship", "object": "urn:ngsi-ld:Municipality:parnamirim"},
-  "refRoadSegment": {"type": "Relationship", "object": "urn:ngsi-ld:RoadSegment:br101-km95"}
+  "refRoadSegment": {"type": "Relationship", "object": "urn:ngsi-ld:RoadSegment:Parnamirim:BR101"}
 }
 ```
 
-- channel, reporterPseudonym, refMunicipality e refRoadSegment são extensões da turma. O tipo se chama CitizenReport (o modelo original usa service_requests), então o JSON Schema precisa ser o da turma.
-- Na devolutiva, o relato passa a status closed, com status_notes e updated_datetime.
-- Por LGPD, não usamos email, first_name, last_name, phone, account_id, device_id nem media_url.
+- **Obrigatórios do contrato:** `theme` (`transito`, `transporte`, `saude`, `seguranca` ou `outro`), `description`, `channel`, `municipality` e `location`.
+- **Extras do G3:** `service_request_id`, `requested_datetime`, `status`, `address_string` (campos do Open311), `reporterPseudonym` e `refRoadSegment`. Na devolutiva, o relato passa a `closed`.
+- **IDs do G1** usam maiúscula: `Municipality:Natal`, `Parnamirim`, `SaoGoncalo`, `Macaiba`, `Extremoz`. O `RoadSegment` existente é um BR101 por município.
+- **Onde gravar:** Natal em `localhost:1026` com tenant `natal`; os demais municípios em `localhost:1027`, cada um com o seu tenant (header `NGSILD-Tenant`).
+- **Relato sem local reconhecido:** como `location` é obrigatória, propomos usar o centroide do município.
+- **LGPD:** não usamos `email`, `first_name`, `last_name`, `phone`, `account_id`, `device_id` nem `media_url`.
 
-Dois acordos decidem se a devolutiva funciona:
+Acordos que decidem se a devolutiva funciona (pedidos ao G1 neste Docs):
 
-- **Com o G4:** PolicyRecommendation precisa de refCitizenReports (lista) e da lista de municípios afetados.
-- **Com o G5:** o enum de status (ex.: pending, approved, rejected) e um campo com o texto de resposta ao cidadão, já aprovado pelo gestor.
+- **Com o G4:** `PolicyRecommendation` hoje tem um único `municipality` e `evidence` como lista de textos. Precisamos da lista de municípios afetados e de uma referência explícita aos `CitizenReport` de origem.
+- **Com o G5:** o status já está definido (`emAnalise`, `aprovada`, `rejeitada`), mas falta um campo com o texto de resposta ao cidadão, aprovado pelo gestor.
 
 ## Cronograma
 
@@ -68,13 +69,13 @@ O simulador tira a dependência de gente digitando ao vivo na apresentação e s
 ## Pendências
 
 ### Semana 1: contrato
-- [ ] Levar o esboço do CitizenReport ao G1 (JSON Schema e @context)
-- [ ] Avisar o G4 e o G5 dos campos Open311 (service_code, requested_datetime)
-- [ ] Acertar com o G4 refCitizenReports e a lista de municípios afetados em PolicyRecommendation
-- [ ] Acertar com o G5 o enum de status e o campo com o texto de resposta aprovado
+- [ ] Registrar no Docs os extras do CitizenReport (campos Open311, reporterPseudonym, refRoadSegment) e a regra de location para relatos sem local
+- [ ] Pedir ao G1/G4 a lista de municípios afetados e a referência aos CitizenReport em PolicyRecommendation
+- [ ] Pedir ao G1/G5 o campo com o texto de resposta aprovado em PolicyRecommendation
+- [ ] Subir o g1-core e confirmar o contexto do seed e a federação por tenant
 
 ### Semana 2: ingestão
-- [ ] Orion-LD e MongoDB locais para teste, até o do G1 existir
+- [ ] Conectar a ponte ao Orion-LD do G1 (tenant por município)
 - [ ] Bot ActivityPub → NGSI-LD publicando CitizenReport
 - [ ] Geolocalização (gazetteer de bairros e vias, refRoadSegment)
 - [ ] Categorização inicial por hashtag e palavras-chave
@@ -82,7 +83,7 @@ O simulador tira a dependência de gente digitando ao vivo na apresentação e s
 - [ ] Simulador de cidadãos com o roteiro da BR-101
 
 ### Semana 3: devolutiva
-- [ ] Subscrição NGSI-LD em PolicyRecommendation aprovada
+- [ ] Subscrição NGSI-LD em PolicyRecommendation aprovada, uma por tenant
 - [ ] Webhook que responde nas threads e publica em @natal e @parnamirim, só com texto aprovado pelo gestor
 
 ### Semana 4: demo
