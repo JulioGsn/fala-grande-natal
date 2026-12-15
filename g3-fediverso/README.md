@@ -1,0 +1,87 @@
+# G3 · Fediverso cidadão — "Fala, Grande Natal!"
+
+Duas instâncias **Mastodon v4.7.9** (`natal.fala.test` e `parnamirim.fala.test`) federando
+entre si numa rede Docker isolada, com TLS emitido por uma CA local e terminado no Caddy.
+
+Este módulo faz parte do monorepo da turma. O contrato de dados (`@context`, schemas e quem
+publica o quê) está em [`../contrato/`](../contrato/) e o Orion-LD, em [`../g1-core/`](../g1-core/).
+Os grupos só conversam via Orion-LD.
+
+```
+              ┌──────────── rede fala (172.30.0.0/24) ─────────────┐
+ navegador ──►│ caddy :443  (aliases natal.fala.test, parnamirim…) │
+              │   ├─► natal-web / natal-streaming      ┐           │
+              │   └─► parnamirim-web / …-streaming     │ ActivityPub│
+              │ natal-sidekiq ──── HTTPS ──► caddy ◄───┘ via Caddy  │
+              │ db (Postgres 16, um banco por cidade) · redis-*     │
+              │ mailpit (:8025)                                     │
+              └────────────────────────────────────────────────────┘
+```
+
+## Subir pela primeira vez
+
+```bash
+./scripts/01-certs.sh      # CA local + certificado *.fala.test + bundle de CAs
+./scripts/02-secrets.sh    # env/natal.env e env/parnamirim.env com segredos próprios
+./scripts/03-bootstrap.sh  # VAPID, db:setup, contas, tokens e follow cruzado
+```
+
+O bootstrap também roda por etapas, na ordem `vapid banco subir contas federacao`
+(ex.: `./scripts/03-bootstrap.sh federacao`). A etapa `contas` é só para a primeira vez:
+ela zera `credenciais/` e falha se as contas já existirem.
+
+Depois disso, `docker compose up -d` basta.
+
+No host, para abrir no navegador:
+
+```bash
+echo '127.0.0.1 natal.fala.test parnamirim.fala.test' | sudo tee -a /etc/hosts
+```
+
+e importe `certs/ca.crt` como autoridade confiável (ou aceite o aviso do navegador).
+
+## O que o bootstrap cria
+
+| Instância | Conta oficial | Cidadãos fictícios (simulador) |
+|---|---|---|
+| natal.fala.test | `@natal` (Owner) | `@maria`, `@joao` |
+| parnamirim.fala.test | `@parnamirim` (Owner) | `@ana`, `@pedro` |
+
+- Senhas: `credenciais/senhas.txt`
+- Tokens de API (para o bot ponte e o simulador): `credenciais/tokens.env`
+- `@natal` e `@parnamirim` já se seguem, então posts de uma chegam à outra.
+
+## Teste rápido de federação
+
+```bash
+source credenciais/tokens.env
+curl -sk --resolve parnamirim.fala.test:443:127.0.0.1 \
+  -H "Authorization: Bearer $PARNAMIRIM_PARNAMIRIM_TOKEN" \
+  -d 'status=Teste de federação #transito #br101' \
+  https://parnamirim.fala.test/api/v1/statuses
+# alguns segundos depois, o post aparece na home de @natal em https://natal.fala.test
+```
+
+## Por que funciona localmente
+
+- **`ALLOWED_PRIVATE_ADDRESSES=172.30.0.0/24`**: por padrão o Mastodon bloqueia
+  conexões de saída para IPs privados (proteção contra SSRF), o que mataria a federação.
+- **`certs/bundle.crt` montado como `/etc/ssl/certs/ca-certificates.crt`** no web e no
+  sidekiq: as entregas ActivityPub exigem HTTPS válido; o bundle soma a CA local às públicas.
+- **Aliases do Caddy na rede**: dentro do Docker, `natal.fala.test` resolve para o Caddy.
+
+## Cuidados
+
+- `LOCAL_DOMAIN` é a identidade da instância na federação; não mude depois do primeiro boot.
+- `02-secrets.sh` não sobrescreve env existente: trocar `SECRET_KEY_BASE` ou as chaves
+  `ACTIVE_RECORD_ENCRYPTION_*` depois corrompe dados.
+- Postgres em modo `trust` e certificados de laboratório: **não exponha isto na internet**.
+- Recursos: conte com ~1,5–2 GB de RAM por instância (web + sidekiq + streaming).
+
+## Próximos passos do G3
+
+1. `ponte/` — bot Python (Mastodon.py): `stream_hashtag(local=True)` por instância →
+   upsert de `CitizenReport` no Orion-LD.
+2. Webhook de devolutiva: subscrição NGSI-LD em `PolicyRecommendation` (status aprovado)
+   → resposta nas threads e post em `@natal`/`@parnamirim`.
+3. `simulador/` — roteiro da demo da BR-101 postando com as contas de cidadãos.
