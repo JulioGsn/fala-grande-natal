@@ -52,7 +52,7 @@ Demo final (crise na BR-101):
 
 **Primeira subida real em 14/12/2026** (Mac arm64): as duas instâncias ficaram saudáveis e a federação funcionou nos dois sentidos.
 
-- `docker-compose.yml`: duas instâncias **Mastodon v4.7.9**, Natal e Parnamirim, cada uma com web, streaming, sidekiq e o próprio redis. Também sobe Postgres 16 compartilhado (bancos `mastodon_natal` e `mastodon_parnamirim`, auth `trust`), Mailpit (:8025) e Caddy (:443). A rede `fala` usa 172.30.0.0/24. O nome do projeto Compose é `g3-fediverso` (nome da pasta).
+- `docker-compose.yml`: duas instâncias **Mastodon v4.7.9**, Natal e Parnamirim, cada uma com web, streaming, sidekiq e o próprio redis. Também sobe Postgres 16 compartilhado (bancos `mastodon_natal` e `mastodon_parnamirim`, auth `trust`), Mailpit (:8025) e Caddy (:443). A rede `fala` usa 172.16.0.0/24. O nome do projeto Compose é `g3-fediverso` (nome da pasta).
 - `caddy/Caddyfile`: termina o TLS com `certs/fala.test.{crt,key}` e roteia `/api/v1/streaming*` para `*-streaming:4000` e o resto para `*-web:3000`.
 - `scripts/01-certs.sh`: cria a CA local, o certificado SAN `*.fala.test` e o `certs/bundle.crt`, que junta as CAs da imagem do Mastodon à CA local.
 - `scripts/02-secrets.sh`: gera `env/<cidade>.env` com `SECRET_KEY_BASE` e `ACTIVE_RECORD_ENCRYPTION_*`. Não sobrescreve arquivo existente.
@@ -67,7 +67,7 @@ Demo final (crise na BR-101):
 ### Decisões que fazem a federação local funcionar (não remover)
 
 - **Mastodon é escolha do usuário** (preferência). Não propor troca por GoToSocial, mesmo que documentos do projeto ainda o citem.
-- `ALLOWED_PRIVATE_ADDRESSES=172.30.0.0/24`. Sem ele, o Mastodon bloqueia saída para IP privado (`PrivateNetworkAddressError`).
+- `ALLOWED_PRIVATE_ADDRESSES=172.16.0.0/24`. Sem ele, o Mastodon bloqueia saída para IP privado (`PrivateNetworkAddressError`).
 - `certs/bundle.crt` montado como `/etc/ssl/certs/ca-certificates.crt` em web e sidekiq, mais `SSL_CERT_FILE`. ActivityPub exige HTTPS válido.
 - O Caddy tem os aliases `natal.fala.test` e `parnamirim.fala.test` na rede Docker, então os domínios resolvem para ele também por dentro.
 - `LOCAL_DOMAIN` não pode mudar após o primeiro boot. Os segredos não podem mudar depois de criados.

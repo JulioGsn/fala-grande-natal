@@ -13,6 +13,18 @@ Projeto final da disciplina (PPGTI / UFRN). Cada pasta é um grupo. Os grupos n�
 | `g5-cockpit/` | G5 | Cockpit dos gestores |
 | `contrato/` | G1 | `@context`, schemas e tabela de quem publica o quê |
 
+## Como contribuir (fork + PR)
+
+Vale para **G2, G3, G4 e G5**. Repo central (G1): [raduanoliveira/fala-grande-natal](https://github.com/raduanoliveira/fala-grande-natal).
+
+1. Faça um **fork** do repositório.
+2. Trabalhe só na pasta do seu grupo (`g2-transito/`, `g3-fediverso/`, …). Pode criar, apagar e reorganizar arquivos **dessa pasta** (incluindo o `README.md` vazio). Não mexa na pasta de outro grupo.
+3. `contrato/` e `g1-core/`: só o G1 altera (ou via PR combinado). Pedido de schema/`@context`/tenant vai no Docs.
+4. README da raiz: não reescreva no PR do seu grupo; se precisar de trecho novo (link, aviso), peçam ao G1 ou abram PR só com esse ajuste, sem misturar com o código do módulo.
+5. Abra um **Pull Request** do seu fork para `main` deste repo.
+
+Assim cada grupo integra sem commit direto no `main` e sem sobrescrever o código dos outros.
+
 ## Como conectar no Orion
 
 | Município | URL | Header `NGSILD-Tenant` |

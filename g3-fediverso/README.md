@@ -8,7 +8,7 @@ publica o quê) está em [`../contrato/`](../contrato/) e o Orion-LD, em [`../g1
 Os grupos só conversam via Orion-LD.
 
 ```
-              ┌──────────── rede fala (172.30.0.0/24) ─────────────┐
+              ┌──────────── rede fala (172.16.0.0/24) ─────────────┐
  navegador ──►│ caddy :443  (aliases natal.fala.test, parnamirim…) │
               │   ├─► natal-web / natal-streaming      ┐           │
               │   └─► parnamirim-web / …-streaming     │ ActivityPub│
@@ -64,7 +64,7 @@ curl -sk --resolve parnamirim.fala.test:443:127.0.0.1 \
 
 ## Por que funciona localmente
 
-- **`ALLOWED_PRIVATE_ADDRESSES=172.30.0.0/24`**: por padrão o Mastodon bloqueia
+- **`ALLOWED_PRIVATE_ADDRESSES=172.16.0.0/24`**: por padrão o Mastodon bloqueia
   conexões de saída para IPs privados (proteção contra SSRF), o que mataria a federação.
 - **`certs/bundle.crt` montado como `/etc/ssl/certs/ca-certificates.crt`** no web e no
   sidekiq: as entregas ActivityPub exigem HTTPS válido; o bundle soma a CA local às públicas.
