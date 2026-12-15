@@ -1,0 +1,31 @@
+{
+	auto_https disable_certs
+}
+
+(mastodon) {
+	tls /certs/fala.test.crt /certs/fala.test.key
+	encode gzip
+	request_body {
+		max_size 100MB
+	}
+}
+
+natal.fala.test {
+	import mastodon
+	handle /api/v1/streaming* {
+		reverse_proxy natal-streaming:4000
+	}
+	handle {
+		reverse_proxy natal-web:3000
+	}
+}
+
+parnamirim.fala.test {
+	import mastodon
+	handle /api/v1/streaming* {
+		reverse_proxy parnamirim-streaming:4000
+	}
+	handle {
+		reverse_proxy parnamirim-web:3000
+	}
+}

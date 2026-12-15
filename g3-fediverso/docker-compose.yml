@@ -1,0 +1,132 @@
+# G3 · Fediverso cidadão — "Fala, Grande Natal!"
+# Duas instâncias Mastodon (Natal e Parnamirim) federando entre si numa rede Docker,
+# com TLS de CA própria terminado no Caddy.
+#
+# Primeira vez:  ./scripts/01-certs.sh && ./scripts/02-secrets.sh && ./scripts/03-bootstrap.sh
+# Depois:        docker compose up -d
+
+# Nos serviços web/sidekiq, certs/bundle.crt (CAs da imagem + CA local) substitui
+# /etc/ssl/certs/ca-certificates.crt, para a federação confiar em *.fala.test.
+
+x-web: &web
+  image: ghcr.io/mastodon/mastodon:${MASTODON_VERSION}
+  restart: unless-stopped
+  command: bundle exec puma -C config/puma.rb
+  networks: [fala]
+  depends_on: [db]
+  healthcheck:
+    test: ['CMD-SHELL', "curl -s --noproxy localhost localhost:3000/health | grep -q 'OK' || exit 1"]
+
+x-streaming: &streaming
+  image: ghcr.io/mastodon/mastodon-streaming:${MASTODON_VERSION}
+  restart: unless-stopped
+  command: node ./streaming/index.js
+  networks: [fala]
+  depends_on: [db]
+  healthcheck:
+    test: ['CMD-SHELL', "curl -s --noproxy localhost localhost:4000/api/v1/streaming/health | grep -q 'OK' || exit 1"]
+
+x-sidekiq: &sidekiq
+  image: ghcr.io/mastodon/mastodon:${MASTODON_VERSION}
+  restart: unless-stopped
+  command: bundle exec sidekiq
+  networks: [fala]
+  depends_on: [db]
+
+services:
+  # ---------- infraestrutura compartilhada ----------
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    shm_size: 256mb
+    environment:
+      POSTGRES_HOST_AUTH_METHOD: trust   # só laboratório; a rede não é exposta
+    volumes:
+      - ./data/postgres:/var/lib/postgresql/data
+    networks: [fala]
+    healthcheck:
+      test: ['CMD', 'pg_isready', '-U', 'postgres']
+
+  mailpit:
+    # Captura os e-mails do Mastodon (confirmação, notificações): http://localhost:8025
+    image: axllent/mailpit:latest
+    restart: unless-stopped
+    ports: ['127.0.0.1:8025:8025']
+    networks: [fala]
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    ports: ['443:443']
+    volumes:
+      - ./caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./certs:/certs:ro
+    networks:
+      fala:
+        ipv4_address: 172.30.0.10
+        # Dentro da rede, os domínios das instâncias resolvem para o Caddy
+        aliases:
+          - natal.fala.test
+          - parnamirim.fala.test
+
+  # ---------- Natal ----------
+  redis-natal:
+    image: redis:7-alpine
+    restart: unless-stopped
+    volumes: ['./data/redis-natal:/data']
+    networks: [fala]
+
+  natal-web:
+    <<: *web
+    env_file: env/natal.env
+    depends_on: [db, redis-natal]
+    volumes:
+      - ./data/natal-system:/mastodon/public/system
+      - ./certs/bundle.crt:/etc/ssl/certs/ca-certificates.crt:ro
+
+  natal-streaming:
+    <<: *streaming
+    env_file: env/natal.env
+    depends_on: [db, redis-natal]
+
+  natal-sidekiq:
+    <<: *sidekiq
+    env_file: env/natal.env
+    depends_on: [db, redis-natal]
+    volumes:
+      - ./data/natal-system:/mastodon/public/system
+      - ./certs/bundle.crt:/etc/ssl/certs/ca-certificates.crt:ro
+
+  # ---------- Parnamirim ----------
+  redis-parnamirim:
+    image: redis:7-alpine
+    restart: unless-stopped
+    volumes: ['./data/redis-parnamirim:/data']
+    networks: [fala]
+
+  parnamirim-web:
+    <<: *web
+    env_file: env/parnamirim.env
+    depends_on: [db, redis-parnamirim]
+    volumes:
+      - ./data/parnamirim-system:/mastodon/public/system
+      - ./certs/bundle.crt:/etc/ssl/certs/ca-certificates.crt:ro
+
+  parnamirim-streaming:
+    <<: *streaming
+    env_file: env/parnamirim.env
+    depends_on: [db, redis-parnamirim]
+
+  parnamirim-sidekiq:
+    <<: *sidekiq
+    env_file: env/parnamirim.env
+    depends_on: [db, redis-parnamirim]
+    volumes:
+      - ./data/parnamirim-system:/mastodon/public/system
+      - ./certs/bundle.crt:/etc/ssl/certs/ca-certificates.crt:ro
+
+networks:
+  fala:
+    ipam:
+      config:
+        - subnet: 172.30.0.0/24
