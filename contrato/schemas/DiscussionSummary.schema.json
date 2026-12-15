@@ -1,0 +1,48 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://uri.fala-grande-natal.br/schemas/DiscussionSummary.schema.json",
+  "title": "DiscussionSummary",
+  "description": "Síntese de debate/relatos. Publica: G4. Consome: G5, G3.",
+  "type": "object",
+  "required": ["id", "type", "municipality", "scope", "summary"],
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^urn:ngsi-ld:DiscussionSummary:.+"
+    },
+    "type": {
+      "const": "DiscussionSummary"
+    },
+    "municipality": {
+      "type": "object",
+      "required": ["type", "object"],
+      "properties": {
+        "type": { "const": "Relationship" },
+        "object": {
+          "type": "string",
+          "pattern": "^urn:ngsi-ld:Municipality:.+"
+        }
+      }
+    },
+    "scope": {
+      "type": "object",
+      "required": ["type", "value"],
+      "properties": {
+        "type": { "const": "Property" },
+        "value": {
+          "type": "string",
+          "enum": ["intra", "inter"]
+        }
+      }
+    },
+    "summary": {
+      "type": "object",
+      "required": ["type", "value"],
+      "properties": {
+        "type": { "const": "Property" },
+        "value": { "type": "string", "minLength": 1 }
+      }
+    }
+  },
+  "additionalProperties": true
+}

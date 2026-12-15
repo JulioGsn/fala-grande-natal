@@ -1,0 +1,9 @@
+# Simulações locais dos outros grupos — não sobem para o GitHub
+teste/
+
+# Docker / Python locais
+.env.local
+__pycache__/
+*.pyc
+.venv/
+venv/

@@ -1,0 +1,25 @@
+{
+  "@context": [
+    "https://uri.etsi.org/ngsi-ld/v1/ngsi-ld-core-context.jsonld",
+    {
+      "Municipality": "https://smartdatamodels.org/dataModel.UrbanMobility/Municipality",
+      "RoadSegment": "https://smartdatamodels.org/dataModel.Transportation/RoadSegment",
+      "WeatherObserved": "https://smartdatamodels.org/dataModel.Weather/WeatherObserved",
+      "GtfsRoute": "https://smartdatamodels.org/dataModel.Transportation/GtfsRoute",
+      "GtfsStop": "https://smartdatamodels.org/dataModel.Transportation/GtfsStop",
+      "Vehicle": "https://smartdatamodels.org/dataModel.Transportation/Vehicle",
+      "TrafficFlowObserved": "https://smartdatamodels.org/dataModel.Transportation/TrafficFlowObserved",
+      "Alert": "https://smartdatamodels.org/dataModel.Alert/Alert",
+      "CitizenReport": "https://uri.fala-grande-natal.br/CitizenReport",
+      "DiscussionSummary": "https://uri.fala-grande-natal.br/DiscussionSummary",
+      "PolicyRecommendation": "https://uri.fala-grande-natal.br/PolicyRecommendation",
+      "theme": "https://uri.fala-grande-natal.br/theme",
+      "municipality": "https://uri.fala-grande-natal.br/municipality",
+      "channel": "https://uri.fala-grande-natal.br/channel",
+      "scope": "https://uri.fala-grande-natal.br/scope",
+      "evidence": "https://uri.fala-grande-natal.br/evidence",
+      "status": "https://uri.fala-grande-natal.br/status",
+      "summary": "https://uri.fala-grande-natal.br/summary"
+    }
+  ]
+}

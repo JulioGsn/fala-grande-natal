@@ -1,0 +1,82 @@
+# Fala, Grande Natal!
+
+Projeto final da disciplina (PPGTI / UFRN). Cada pasta é um grupo. Os grupos não se chamam entre si: leem e escrevem no Orion-LD.
+
+## Pastas
+
+| Pasta | Grupo | O que tem |
+|---|---|---|
+| `g1-core/` | G1 | Brokers, QuantumLeap, Keycloak |
+| `g2-transito/` | G2 | Trânsito e transporte |
+| `g3-fediverso/` | G3 | Fediverso / relatos |
+| `g4-ia/` | G4 | Agentes de IA |
+| `g5-cockpit/` | G5 | Cockpit dos gestores |
+| `contrato/` | G1 | `@context`, schemas e tabela de quem publica o quê |
+
+## Como conectar no Orion
+
+| Município | URL | Header `NGSILD-Tenant` |
+|---|---|---|
+| Natal | `http://localhost:1026` | `natal` |
+| Parnamirim | `http://localhost:1027` | `parnamirim` |
+| São Gonçalo | `http://localhost:1027` | `saogoncalo` |
+| Macaíba | `http://localhost:1027` | `macaiba` |
+| Extremoz | `http://localhost:1027` | `extremoz` |
+
+Em toda chamada use também:
+
+```http
+Content-Type: application/ld+json
+Accept: application/ld+json
+```
+
+Exemplo:
+
+```bash
+curl -s -H 'Accept: application/ld+json' -H 'NGSILD-Tenant: natal' \
+  'http://localhost:1026/ngsi-ld/v1/entities?type=Municipality&local=true'
+```
+
+## O que o G1 já publica
+
+Em cada município: `Municipality`, `RoadSegment` (BR-101) e `WeatherObserved`.
+
+## Quem publica o quê
+
+Detalhe em [`contrato/publica-consome.md`](contrato/publica-consome.md). Resumo:
+
+| Grupo | Publica |
+|---|---|
+| G1 | Municipality, RoadSegment, WeatherObserved |
+| G2 | GtfsRoute, GtfsStop, Vehicle, TrafficFlowObserved, Alert |
+| G3 | CitizenReport |
+| G4 | DiscussionSummary, PolicyRecommendation |
+| G5 | status da PolicyRecommendation (`emAnalise`, `aprovada`, `rejeitada`) |
+
+Schemas das extensões: [`contrato/schemas/`](contrato/schemas/).  
+`@context`: [`contrato/context.jsonld`](contrato/context.jsonld) — fica no repositório; os grupos usam o arquivo (ou a URL raw do GitHub). Não há servidor local de context.
+
+## Detalhes do ambiente
+
+Portas, containers, tenants, Keycloak e QuantumLeap: [`g1-core/README.md`](g1-core/README.md).
+
+```bash
+cd g1-core
+docker compose up -d --build
+```
+
+## Pedidos ao G1
+
+Mudança de schema, `@context`, tenant, entidade base ou dúvida de conexão: registrem no Docs do projeto (não só no WhatsApp).
+
+[Docs · Projeto Fala Natal!](https://docs.google.com/document/d/1KeN6VBO9b5P9a6g1peKhIYmDU5CA1Jj1OwXcUNKnkug/edit?tab=t.0)
+
+No Docs, na seção do seu grupo (ou em “Pedidos ao G1”), escrevam:
+
+- grupo (G2–G5) e responsável
+- tipo NGSI-LD afetado (`CitizenReport`, `PolicyRecommendation`, …) e operação: atributo novo, enum, Relationship, entidade base (`RoadSegment`, etc.) ou termo no `@context`
+- se é Property, GeoProperty ou Relationship; required ou opcional; valores do enum se houver
+- quem publica / quem consome (subscription ou consulta)
+- (opcional) payload de exemplo em NGSI-LD normalized (`application/ld+json`), se for atributo ou entidade nova
+
+O G1 atualiza `contrato/` (schema + `@context`) e avisa no repo.

@@ -1,0 +1,76 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://uri.fala-grande-natal.br/schemas/CitizenReport.schema.json",
+  "title": "CitizenReport",
+  "description": "Relato cidadão (extensão da turma, base Open311). Publica: G3. Consome: G4, G5.",
+  "type": "object",
+  "required": ["id", "type", "theme", "municipality", "location", "channel", "description"],
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^urn:ngsi-ld:CitizenReport:.+"
+    },
+    "type": {
+      "const": "CitizenReport"
+    },
+    "theme": {
+      "type": "object",
+      "required": ["type", "value"],
+      "properties": {
+        "type": { "const": "Property" },
+        "value": {
+          "type": "string",
+          "enum": ["transito", "transporte", "saude", "seguranca", "outro"]
+        }
+      }
+    },
+    "municipality": {
+      "type": "object",
+      "required": ["type", "object"],
+      "properties": {
+        "type": { "const": "Relationship" },
+        "object": {
+          "type": "string",
+          "pattern": "^urn:ngsi-ld:Municipality:.+"
+        }
+      }
+    },
+    "location": {
+      "type": "object",
+      "required": ["type", "value"],
+      "properties": {
+        "type": { "const": "GeoProperty" },
+        "value": {
+          "type": "object",
+          "required": ["type", "coordinates"],
+          "properties": {
+            "type": { "const": "Point" },
+            "coordinates": {
+              "type": "array",
+              "minItems": 2,
+              "maxItems": 2,
+              "items": { "type": "number" }
+            }
+          }
+        }
+      }
+    },
+    "channel": {
+      "type": "object",
+      "required": ["type", "value"],
+      "properties": {
+        "type": { "const": "Property" },
+        "value": { "type": "string" }
+      }
+    },
+    "description": {
+      "type": "object",
+      "required": ["type", "value"],
+      "properties": {
+        "type": { "const": "Property" },
+        "value": { "type": "string", "minLength": 1 }
+      }
+    }
+  },
+  "additionalProperties": true
+}

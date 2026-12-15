@@ -1,0 +1,169 @@
+services:
+  mongo-natal:
+    image: mongo:4.4
+    container_name: g1-mongo-natal
+    volumes:
+      - mongo-natal-data:/data/db
+    networks:
+      - g1
+    healthcheck:
+      test: ["CMD", "mongo", "--quiet", "--eval", "db.runCommand({ ping: 1 }).ok"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  mongo-metro:
+    image: mongo:4.4
+    container_name: g1-mongo-metro
+    volumes:
+      - mongo-metro-data:/data/db
+    networks:
+      - g1
+    healthcheck:
+      test: ["CMD", "mongo", "--quiet", "--eval", "db.runCommand({ ping: 1 }).ok"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  orion-natal:
+    image: quay.io/fiware/orion-ld:1.14.0
+    container_name: g1-orion-natal
+    depends_on:
+      mongo-natal:
+        condition: service_healthy
+    ports:
+      - "1026:1026"
+    command: >
+      -dbhost mongo-natal
+      -logLevel WARN
+      -distributed
+      -experimental
+      -wip entityMaps
+      -brokerId orion-natal
+      -noSplitEntities
+    networks:
+      - g1
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:1026/version"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+      start_period: 10s
+
+  orion-metro:
+    image: quay.io/fiware/orion-ld:1.14.0
+    container_name: g1-orion-metro
+    depends_on:
+      mongo-metro:
+        condition: service_healthy
+    ports:
+      - "1027:1026"
+    command: >
+      -dbhost mongo-metro
+      -logLevel WARN
+      -distributed
+      -experimental
+      -wip entityMaps
+      -brokerId orion-metro
+      -noSplitEntities
+    networks:
+      - g1
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:1026/version"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+      start_period: 10s
+
+  crate-db:
+    image: crate:4.1.4
+    container_name: g1-crate
+    ports:
+      - "4200:4200"
+    command: >
+      crate
+      -Cauth.host_based.enabled=false
+      -Ccluster.name=fala-g1
+      -Chttp.cors.enabled=true
+      -Chttp.cors.allow-origin=*
+      -Cdiscovery.type=single-node
+    environment:
+      CRATE_HEAP_SIZE: 1g
+    volumes:
+      - crate-data:/data
+    networks:
+      - g1
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:4200/"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 20s
+
+  quantumleap:
+    image: orchestracities/quantumleap:1.0.0
+    container_name: g1-quantumleap
+    depends_on:
+      crate-db:
+        condition: service_healthy
+    ports:
+      - "8668:8668"
+    environment:
+      CRATE_HOST: crate-db
+      LOGLEVEL: INFO
+    networks:
+      - g1
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8668/version"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 15s
+
+  keycloak:
+    image: quay.io/keycloak/keycloak:24.0
+    container_name: g1-keycloak
+    command: ["start-dev", "--import-realm"]
+    environment:
+      KEYCLOAK_ADMIN: admin
+      KEYCLOAK_ADMIN_PASSWORD: admin
+      KC_HTTP_PORT: 8080
+    ports:
+      - "8080:8080"
+    volumes:
+      - ./keycloak/fala-grande-natal-realm.json:/opt/keycloak/data/import/fala-grande-natal-realm.json:ro
+    networks:
+      - g1
+    healthcheck:
+      test: ["CMD-SHELL", "exec 3<>/dev/tcp/127.0.0.1/8080"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 40s
+
+  seed:
+    build: ./seed
+    container_name: g1-seed
+    depends_on:
+      orion-natal:
+        condition: service_healthy
+      orion-metro:
+        condition: service_healthy
+      quantumleap:
+        condition: service_healthy
+    environment:
+      ORION_NATAL: http://orion-natal:1026
+      ORION_METRO: http://orion-metro:1026
+      QUANTUMLEAP: http://quantumleap:8668
+    restart: "no"
+    networks:
+      - g1
+
+networks:
+  g1:
+    name: fala-g1
+
+volumes:
+  mongo-natal-data:
+  mongo-metro-data:
+  crate-data:
