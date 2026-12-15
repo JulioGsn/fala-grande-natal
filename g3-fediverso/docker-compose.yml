@@ -63,7 +63,7 @@ services:
       - ./certs:/certs:ro
     networks:
       fala:
-        ipv4_address: 172.30.0.10
+        ipv4_address: 172.16.0.10
         # Dentro da rede, os domínios das instâncias resolvem para o Caddy
         aliases:
           - natal.fala.test
@@ -129,4 +129,4 @@ networks:
   fala:
     ipam:
       config:
-        - subnet: 172.30.0.0/24
+        - subnet: 172.16.0.0/24

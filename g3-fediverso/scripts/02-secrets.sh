@@ -24,7 +24,7 @@ DEFAULT_LOCALE=pt-BR
 SINGLE_USER_MODE=false
 
 # Permite federar com endereços da rede Docker (sem isso: Mastodon::PrivateNetworkAddressError)
-ALLOWED_PRIVATE_ADDRESSES=172.30.0.0/24
+ALLOWED_PRIVATE_ADDRESSES=172.16.0.0/24
 SSL_CERT_FILE=/etc/ssl/certs/ca-certificates.crt
 
 # ---- Banco e Redis ----
