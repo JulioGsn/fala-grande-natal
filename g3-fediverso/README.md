@@ -22,7 +22,7 @@ Os grupos só conversam via Orion-LD.
 
 ```bash
 ./scripts/01-certs.sh      # CA local + certificado *.fala.test + bundle de CAs
-./scripts/02-secrets.sh    # env/natal.env e env/parnamirim.env com segredos próprios
+./scripts/02-secrets.sh    # só se env/ não existir: env/ já vem versionado (PoC acadêmica)
 ./scripts/03-bootstrap.sh  # VAPID, db:setup, contas, tokens e follow cruzado
 ```
 

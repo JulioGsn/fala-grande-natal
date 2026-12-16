@@ -8,7 +8,7 @@ Git: quando pedirem commit/push, fazer **sempre direto na `main`**, sem criar br
 
 - **Trabalho continua no monorepo da turma**, pasta `g3-fediverso/`. O repositório antigo (`ppgti-engsw3-g3`, em `~/Research/engsw3/g3-fediverso`) foi só o ponto de partida: não usar mais. Em 15/12/2026 todo o código e o estado local (`certs/`, `env/`, `data/`, `credenciais/`) foram movidos para cá, e a stack Mastodon subiu e federou normalmente a partir desta pasta.
 - Repositório central: `github.com/raduanoliveira/fala-grande-natal` (upstream). Fork do usuário: `github.com/welkson/fala-grande-natal` (`origin`, por SSH). Clone local: `/Users/welkson/Research/fala-grande-natal`. O remoto `upstream` ainda não foi configurado.
-- A raiz do monorepo tem `.gitignore` próprio que **não** cobre nossos segredos. O `g3-fediverso/.gitignore` cobre (`env/`, `certs/`, `data/`, `credenciais/`). Conferir com `git status` antes de commitar.
+- A raiz do monorepo tem `.gitignore` próprio que **não** cobre nossos segredos. O `g3-fediverso/.gitignore` cobre `certs/`, `data/` e `credenciais/`. **`env/` é versionado de propósito** desde 16/12/2026 (PoC acadêmica, pedido do usuário) para os colegas subirem a stack sem gerar segredos; não reutilizar esses segredos fora do ambiente local. Conferir com `git status` antes de commitar.
 - Só mexer em `g3-fediverso/`. `contrato/` e `g1-core/` são do G1: mudança de schema ou `@context` vira **pedido no Docs do projeto** (seção do grupo ou "Pedidos ao G1"), não edição direta. Docs: https://docs.google.com/document/d/1KeN6VBO9b5P9a6g1peKhIYmDU5CA1Jj1OwXcUNKnkug/edit
 - Feito: instâncias Mastodon federadas, contas, tokens. **Falta**: `ponte/`, webhook de devolutiva, `simulador/`, integração com o Orion do G1 (ver "Próximos passos").
 
@@ -94,7 +94,7 @@ Demo final (crise na BR-101):
 - Ainda não confirmado se já foram executados.
 - A porta 443 está aberta na rede local. Para restringir ao Mac, usar `'127.0.0.1:443:443'` no compose (ainda não aplicado).
 
-## O que o G1 entregou (análise em 15/12/2026, commit `c3a488c` do central)
+## O que o G1 entregou (análise em 15/12/2026, commit `c3a488c`; revista em 16/12/2026 após o merge `9734dbb`)
 
 **Como conectar** (README da raiz e `g1-core/README.md`): dois brokers Orion-LD 1.14.0 com tenant por município (header `NGSILD-Tenant`, sempre minúsculo).
 
@@ -104,9 +104,9 @@ Demo final (crise na BR-101):
 | Parnamirim | `http://localhost:1027` | `parnamirim` |
 | São Gonçalo, Macaíba, Extremoz | `http://localhost:1027` | `saogoncalo`, `macaiba`, `extremoz` |
 
-Headers: `Content-Type: application/ld+json` e `Accept: application/ld+json`. QuantumLeap em :8668 (header `Fiware-Service` = tenant), Keycloak em :8080 (o Orion **não exige** token), CrateDB em :4200. Rede Docker: `fala-g1`, com serviços `orion-natal:1026` e `orion-metro:1026` (porta interna 1026 nos dois). Sobe com `cd g1-core && docker compose up -d --build` (esperar `SEED_OK` nos logs do `seed`). Não há conflito de portas com a nossa stack (443 e 8025).
+Headers: `Content-Type: application/ld+json` e `Accept: application/ld+json`. QuantumLeap em :8668 (header `Fiware-Service` = tenant), Keycloak em :8080 (o Orion **não exige** token), CrateDB em :4200. Rede Docker: `fala-g1`, com serviços `orion-natal:1026` e `orion-metro:1026` (porta interna 1026 nos dois). Sobe com `cd g1-core && docker compose up -d --build` (esperar `SEED_OK` nos logs do `seed`). Não há conflito de portas com a nossa stack (443 e 8025) nem com o G2 (8002).
 
-**Contrato** (`contrato/`): `context.jsonld` (usar a URL raw do GitHub do central, não há servidor local de context), `schemas/` (CitizenReport, DiscussionSummary, PolicyRecommendation) e `publica-consome.md`. Seed publica em cada tenant `Municipality`, `RoadSegment` e `WeatherObserved`, com IDs como `urn:ngsi-ld:Municipality:Parnamirim` e `urn:ngsi-ld:RoadSegment:Parnamirim:BR101` (slugs: `Natal`, `Parnamirim`, `SaoGoncalo`, `Macaiba`, `Extremoz`).
+**Contrato** (`contrato/`): `context.jsonld`, servido pelo nginx `g1-context` do G1 (desde 16/12). No `@context` e no header `Link` enviados ao Orion, usar **sempre** `http://g1-context/context.jsonld` (quem baixa é o Orion, de dentro da rede `fala-g1`); `http://localhost:8008/context.jsonld` é só para ler no host. O core ETSI também é servido localmente (`ngsi-ld-core-context.jsonld`). A URL raw do GitHub virou só espelho. Além disso: `schemas/` (CitizenReport, DiscussionSummary, PolicyRecommendation) e `publica-consome.md`. Seed publica em cada tenant `Municipality`, `RoadSegment` e `WeatherObserved`, com IDs como `urn:ngsi-ld:Municipality:Parnamirim` e `urn:ngsi-ld:RoadSegment:Parnamirim:BR101` (slugs: `Natal`, `Parnamirim`, `SaoGoncalo`, `Macaiba`, `Extremoz`).
 
 ### Divergências entre o contrato do G1 e o nosso plano (resolver antes de codar a ponte)
 
@@ -116,20 +116,28 @@ Headers: `Content-Type: application/ld+json` e `Accept: application/ld+json`. Qu
 4. **IDs com maiúscula** (`Municipality:Parnamirim`, `RoadSegment:Parnamirim:BR101`). Nosso esboço usava minúsculas e `br101-km95`: não existe segmento por km, só um `RoadSegment` BR101 por município, posicionado no centroide.
 5. **`PolicyRecommendation` não cobre a devolutiva**: `municipality` é um único Relationship (sem lista de afetados, ainda que `scope` possa ser `inter`), `evidence` é lista de strings sem dizer que são IDs de `CitizenReport`, e **não há campo com o texto de resposta aprovado**. Status do G5: `emAnalise`, `aprovada`, `rejeitada` (nossos exemplos antigos usavam `pending`/`approved`/`rejected`).
 6. **Subscrições são por tenant**: para ouvir `PolicyRecommendation` aprovada, criar uma subscrição em cada tenant que G4/G5 usarem (5 no total). Não assumir que a federação propaga subscrições.
-7. **Inconsistência interna do G1**: o `RoadSegment` do seed usa `refMunicipality`, enquanto os schemas usam `municipality`.
+7. **Inconsistência interna do G1** (ainda aberta em 16/12): o `RoadSegment` do seed usa `refMunicipality` (termo que nem está no `@context`), enquanto os schemas e o G2 usam `municipality`.
+8. **Extras do `CitizenReport` no `@context`** (16/12): só `refRoadSegment` entrou (e `status` já existia). `service_request_id`, `requested_datetime`, `address_string` e `reporterPseudonym` ainda caem no `@vocab` default; continuam pedidos ao G1.
 
-### Suspeitas sobre o G1 (lidas no código, **não testadas**; confirmar subindo o `g1-core` antes de reclamar)
+### Suspeitas sobre o G1 (resolvidas pelo G1 em 16/12/2026, commits `028ec5c` e `39fb9a7`)
 
-- O `seed` grava as entidades só com o `@context` core do NGSI-LD, não com `contrato/context.jsonld`. Como o Orion guarda tipos expandidos, uma consulta `type=RoadSegment` feita com o contexto da turma pode não achar as entidades do seed.
-- As `csourceRegistrations` da federação são criadas **sem** `NGSILD-Tenant` (tenant padrão), enquanto as entidades estão nos tenants `natal`/`parnamirim`. É possível que a federação não valha para consultas por tenant. O `verify.sh` só checa se o registro existe, não faz consulta federada (o aceite nº 3 do spec do G1).
-- Se confirmado, é pedido ao G1 via Docs.
+- O seed agora grava com o `@context` da turma (`NGSILD_CONTEXT_URL`, default `http://g1-context/context.jsonld`).
+- As `csourceRegistrations` são criadas por tenant, e o `verify.sh` faz consulta cruzada Natal↔Metro. Consulta federada exige o `NGSILD-Tenant` do município alvo.
+- O QuantumLeap passou a historiar também `CitizenReport`, `DiscussionSummary` e `PolicyRecommendation` (e os tipos do G2). Nada a fazer do nosso lado.
+- Falta só **testarmos** subindo o `g1-core` (ainda não rodamos).
+
+### O que o G2 publica e nos interessa (merge de 16/12/2026)
+
+- Na crise da BR-101 (`POST http://localhost:8002/scenario/br101_crisis`), publica `Alert` `urn:ngsi-ld:Alert:Parnamirim:BR101-acidente` na divisa Parnamirim/Natal (`[-35.236, -5.8865]`) e `TrafficFlowObserved:<Município>:BR101` ligados a `RoadSegment:<Município>:BR101` por `refRoadSegment`.
+- Usa `municipality` (Relationship) e `@context` `http://g1-context/context.jsonld`, igual ao que planejamos.
+- Entra na rede `fala-g1` como externa, o mesmo modelo previsto para a ponte e o webhook. O `simulador/` pode disparar o cenário do G2 antes de postar.
 
 ## Próximos passos do G3
 
 1. **`ponte/` — bot de ingestão (Python + Mastodon.py):**
    - Um token por instância, ouvindo `stream_hashtag(tag, local=True)` para não duplicar posts federados. Fallback por polling em `/api/v1/timelines/tag/:tag` com `since_id`.
    - Também ouve as menções às contas oficiais (notificações).
-   - Grava no Orion-LD do G1 por upsert (`POST /ngsi-ld/v1/entityOperations/upsert`), com `NGSILD-Tenant` do município (Natal em :1026, os demais em :1027) e `@context` da turma.
+   - Grava no Orion-LD do G1 por upsert (`POST /ngsi-ld/v1/entityOperations/upsert`), com `NGSILD-Tenant` do município (Natal em :1026, os demais em :1027) e `"@context": "http://g1-context/context.jsonld"` (nunca `localhost:8008`).
    - ID idempotente: `urn:ngsi-ld:CitizenReport:<sha256(uri do status)>`.
    - `theme` por hashtag e palavras-chave, com e sem acento: `#transito`/`#trânsito`, `#onibus`, `#saude`, `#seguranca`. Classificação por LLM é tarefa do G4.
    - Geolocalização por gazetteer de bairros e vias; `RoadSegment` do G1 só existe como BR101 por município.
@@ -171,5 +179,6 @@ Obrigatórios do contrato + extras da turma/Open311. `service_request_id`, `requ
 
 - **G4/G1:** `PolicyRecommendation` com lista de municípios afetados e referência explícita aos `CitizenReport` de origem.
 - **G5/G1:** campo com o texto de resposta ao cidadão, aprovado pelo gestor, e confirmar o enum `emAnalise`/`aprovada`/`rejeitada`.
-- **G1:** confirmar os extras do `CitizenReport` e a regra de `location` para relatos sem local.
-- **G1 (se confirmadas as suspeitas):** contexto do seed e tenant das registrations.
+- **G1:** pôr no `@context` os extras do `CitizenReport` que faltam (`refRoadSegment` já entrou), a regra de `location` para relatos sem local e padronizar `refMunicipality` → `municipality` no `RoadSegment` do seed.
+- ~~**G1:** contexto do seed e tenant das registrations~~ (resolvido em 16/12).
+- Detalhe completo em `docs/pedidos-g1.md`.

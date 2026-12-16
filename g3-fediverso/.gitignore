@@ -1,4 +1,5 @@
-env/
+# env/ é versionado de propósito (PoC acadêmica): os colegas sobem a stack sem gerar segredos.
+# Não reutilizar esses segredos fora do ambiente local.
 certs/
 data/
 credenciais/

@@ -72,10 +72,11 @@ O simulador tira a dependência de gente digitando ao vivo na apresentação e s
 - [ ] Registrar no Docs os extras do CitizenReport (campos Open311, reporterPseudonym, refRoadSegment) e a regra de location para relatos sem local
 - [ ] Pedir ao G1/G4 a lista de municípios afetados e a referência aos CitizenReport em PolicyRecommendation
 - [ ] Pedir ao G1/G5 o campo com o texto de resposta aprovado em PolicyRecommendation
-- [ ] Subir o g1-core e confirmar o contexto do seed e a federação por tenant
+- [x] Contexto do seed e federação por tenant corrigidos pelo G1 (16/12)
+- [ ] Subir o g1-core e testar consulta com o `@context` da turma (`http://g1-context/context.jsonld`) e consulta federada por tenant
 
 ### Semana 2: ingestão
-- [ ] Conectar a ponte ao Orion-LD do G1 (tenant por município)
+- [ ] Conectar a ponte ao Orion-LD do G1 (tenant por município, `@context` `http://g1-context/context.jsonld`)
 - [ ] Bot ActivityPub → NGSI-LD publicando CitizenReport
 - [ ] Geolocalização (gazetteer de bairros e vias, refRoadSegment)
 - [ ] Categorização inicial por hashtag e palavras-chave
