@@ -24,11 +24,22 @@ parna_muni=$(curl -sf -H 'Accept: application/ld+json' -H 'NGSILD-Tenant: parnam
 echo "$parna_muni" | grep -q 'Municipality:Parnamirim' || fail "Municipality parnamirim"
 ok "Municipality parnamirim"
 
-# Federação: registro existe no Natal apontando para o Metro
-regs=$(curl -sf -H 'Accept: application/ld+json' \
+# Federação por tenant: CSR no mesmo NGSILD-Tenant da consulta
+regs=$(curl -sf -H 'Accept: application/ld+json' -H 'NGSILD-Tenant: parnamirim' \
   "$NATAL/ngsi-ld/v1/csourceRegistrations/")
-echo "$regs" | grep -q 'MetroOnNatal' || fail "CSR MetroOnNatal"
-ok "federação registrada"
+echo "$regs" | grep -q 'MetroOnNatal:parnamirim' || fail "CSR MetroOnNatal@parnamirim"
+ok "CSR no tenant parnamirim (broker Natal)"
+
+# Consulta no broker Natal com tenant da Metro deve trazer entidade via federação
+fed=$(curl -sf -H 'Accept: application/ld+json' -H 'NGSILD-Tenant: parnamirim' \
+  "$NATAL/ngsi-ld/v1/entities?type=Municipality")
+echo "$fed" | grep -q 'Municipality:Parnamirim' || fail "federação Natal→Metro (parnamirim)"
+ok "federação Natal→Metro (Municipality Parnamirim)"
+
+fed2=$(curl -sf -H 'Accept: application/ld+json' -H 'NGSILD-Tenant: natal' \
+  "$METRO/ngsi-ld/v1/entities?type=Municipality")
+echo "$fed2" | grep -q 'Municipality:Natal' || fail "federação Metro→Natal"
+ok "federação Metro→Natal (Municipality Natal)"
 
 # Atualiza temperatura e consulta QuantumLeap
 curl -sf -X PATCH \

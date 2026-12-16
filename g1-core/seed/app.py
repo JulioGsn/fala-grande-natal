@@ -150,7 +150,17 @@ def delete_if_exists(base: str, path: str, tenant: str | None = None) -> None:
     requests.delete(f"{base}{path}", headers=headers(tenant), timeout=15)
 
 
-def register_csource(on_base: str, reg_id: str, endpoint: str, types: list[str], description: str) -> None:
+def register_csource(
+    on_base: str,
+    reg_id: str,
+    endpoint: str,
+    types: list[str],
+    description: str,
+    tenant: str,
+) -> None:
+    # CSR precisa viver no mesmo NGSILD-Tenant da consulta; senão a federação não dispara.
+    delete_if_exists(on_base, f"/ngsi-ld/v1/csourceRegistrations/{reg_id}", tenant)
+    # limpa registro antigo no tenant padrão (seed anterior)
     delete_if_exists(on_base, f"/ngsi-ld/v1/csourceRegistrations/{reg_id}")
     payload = {
         "id": reg_id,
@@ -162,11 +172,11 @@ def register_csource(on_base: str, reg_id: str, endpoint: str, types: list[str],
         "endpoint": endpoint,
         "@context": CONTEXT,
     }
-    status, body = request(on_base, "POST", "/ngsi-ld/v1/csourceRegistrations/", payload)
+    status, body = request(on_base, "POST", "/ngsi-ld/v1/csourceRegistrations/", payload, tenant)
     if status in (201, 204):
-        print(f"registered {reg_id} -> {endpoint}", flush=True)
+        print(f"registered {reg_id} @{tenant} -> {endpoint}", flush=True)
         return
-    print(f"registration failed {reg_id}: {status} {body}", flush=True)
+    print(f"registration failed {reg_id} @{tenant}: {status} {body}", flush=True)
 
 
 def ensure_ql_subscription(base: str, tenant: str, sub_id: str) -> None:
@@ -251,20 +261,29 @@ def main() -> int:
             f"urn:ngsi-ld:Subscription:QL:{meta['slug']}",
         )
 
-    register_csource(
-        ORION_NATAL,
-        "urn:ngsi-ld:ContextSourceRegistration:MetroOnNatal",
-        ORION_METRO,
-        FED_TYPES,
-        "Broker Metro visto a partir de Natal",
-    )
+    metro_tenants = [t for t, m in TENANTS.items() if m["broker"] == "metro"]
+    # No broker Natal: CSR por tenant da Metro, para consulta NGSILD-Tenant:<metro> federar.
+    for tenant in metro_tenants:
+        register_csource(
+            ORION_NATAL,
+            f"urn:ngsi-ld:ContextSourceRegistration:MetroOnNatal:{tenant}",
+            ORION_METRO,
+            FED_TYPES,
+            f"Broker Metro ({tenant}) visto a partir de Natal",
+            tenant,
+        )
+    # No broker Metro: CSR no tenant natal, para consulta NGSILD-Tenant:natal federar.
     register_csource(
         ORION_METRO,
         "urn:ngsi-ld:ContextSourceRegistration:NatalOnMetro",
         ORION_NATAL,
         FED_TYPES,
         "Broker Natal visto a partir da Metro",
+        "natal",
     )
+    # remove CSRs antigas sem tenant (seed v1)
+    delete_if_exists(ORION_NATAL, "/ngsi-ld/v1/csourceRegistrations/urn:ngsi-ld:ContextSourceRegistration:MetroOnNatal")
+    delete_if_exists(ORION_METRO, "/ngsi-ld/v1/csourceRegistrations/urn:ngsi-ld:ContextSourceRegistration:NatalOnMetro")
 
     # dispara histórico no QL
     requests.patch(
