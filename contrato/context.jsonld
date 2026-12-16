@@ -19,7 +19,12 @@
       "scope": "https://uri.fala-grande-natal.br/scope",
       "evidence": "https://uri.fala-grande-natal.br/evidence",
       "status": "https://uri.fala-grande-natal.br/status",
-      "summary": "https://uri.fala-grande-natal.br/summary"
+      "summary": "https://uri.fala-grande-natal.br/summary",
+      "corridor": "https://uri.fala-grande-natal.br/corridor",
+      "delaySeconds": "https://uri.fala-grande-natal.br/delaySeconds",
+      "occupancyStatus": "https://uri.fala-grande-natal.br/occupancyStatus",
+      "refRoadSegment": "https://uri.fala-grande-natal.br/refRoadSegment",
+      "refRoute": "https://uri.fala-grande-natal.br/refRoute"
     }
   ]
 }

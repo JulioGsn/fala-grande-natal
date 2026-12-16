@@ -10,7 +10,10 @@ from typing import Any
 
 import requests
 
-CONTEXT = "https://uri.etsi.org/ngsi-ld/v1/ngsi-ld-core-context.jsonld"
+CONTEXT = os.environ.get(
+    "NGSILD_CONTEXT_URL",
+    "http://g1-context/context.jsonld",
+)
 ORION_NATAL = os.environ.get("ORION_NATAL", "http://orion-natal:1026").rstrip("/")
 ORION_METRO = os.environ.get("ORION_METRO", "http://orion-metro:1026").rstrip("/")
 QUANTUMLEAP = os.environ.get("QUANTUMLEAP", "http://quantumleap:8668").rstrip("/")
@@ -63,6 +66,17 @@ FED_TYPES = [
 ]
 
 SEED_TYPES = ["Municipality", "RoadSegment", "WeatherObserved"]
+
+QL_TYPES = [
+    "Municipality",
+    "RoadSegment",
+    "WeatherObserved",
+    "TrafficFlowObserved",
+    "Vehicle",
+    "Alert",
+    "GtfsRoute",
+    "GtfsStop",
+]
 
 
 def wait_http(url: str, timeout: float = 180.0) -> None:
@@ -185,7 +199,7 @@ def ensure_ql_subscription(base: str, tenant: str, sub_id: str) -> None:
         "id": sub_id,
         "type": "Subscription",
         "description": f"QuantumLeap history for {tenant}",
-        "entities": [{"type": t} for t in SEED_TYPES],
+        "entities": [{"type": t} for t in QL_TYPES],
         "notification": {
             "format": "normalized",
             "endpoint": {
@@ -252,6 +266,7 @@ def main() -> int:
     wait_http(f"{ORION_NATAL}/version")
     wait_http(f"{ORION_METRO}/version")
     wait_http(f"{QUANTUMLEAP}/version")
+    wait_http(CONTEXT)
 
     for tenant, meta in TENANTS.items():
         seed_tenant(tenant, meta)

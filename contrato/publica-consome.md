@@ -2,7 +2,9 @@
 
 Extensões da turma (`CitizenReport`, `DiscussionSummary`, `PolicyRecommendation`): schemas em `schemas/` e termos em `context.jsonld`.
 
-O `@context` vive só no GitHub (este arquivo). Não sobe serviço aparte para servir o JSON-LD.
+O `@context` está em `context.jsonld` neste repositório e é servido pelo G1 em
+`http://localhost:8008/context.jsonld` (container `g1-context`). A URL raw do GitHub
+continua válida como espelho do arquivo.
 
 Os grupos não se chamam entre si. Leitura e escrita vão no Orion-LD.
 
