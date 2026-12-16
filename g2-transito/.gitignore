@@ -1,0 +1,10 @@
+# Ambiente e segredos locais
+.env
+.venv/
+venv/
+
+# Artefatos Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
