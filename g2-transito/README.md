@@ -39,7 +39,7 @@ docker compose up -d --build
 Alinhamento semântico com o seed do G1:
 - `municipality`: `Relationship` apontando para `urn:ngsi-ld:Municipality:<Slug>` (`Natal`, `Parnamirim`, `SaoGoncalo`, etc.).
 - `refRoadSegment`: aponta para os `RoadSegment` semeados pelo G1 (`urn:ngsi-ld:RoadSegment:Natal:BR101`, `urn:ngsi-ld:RoadSegment:Parnamirim:BR101`, `urn:ngsi-ld:RoadSegment:SaoGoncalo:BR101`).
-- `@context`: lido diretamente de `../contrato/context.jsonld`.
+- `@context` / `Link`: `http://g1-context/context.jsonld` (padrão via `NGSILD_CONTEXT_URL`). Não use `localhost:8008` nesses headers — o Orion não alcança.
 
 ---
 
@@ -61,16 +61,20 @@ curl -X POST http://localhost:8002/mode/replay
 
 ## Consultas diretas nos brokers do G1
 
+O header `Link` é obrigatório para o Orion expandir o tipo curto (`Alert`, `Vehicle`, …) com o context da turma.
+
 ```bash
+LINK='<http://g1-context/context.jsonld>; rel="http://www.w3.org/ns/json-ld#context"; type="application/ld+json"'
+
 # Alertas da BR-101 em Natal (orion-natal:1026)
-curl -s -H 'Accept: application/ld+json' -H 'NGSILD-Tenant: natal' \
+curl -s -H 'Accept: application/ld+json' -H "Link: $LINK" -H 'NGSILD-Tenant: natal' \
   'http://localhost:1026/ngsi-ld/v1/entities?type=Alert&local=true'
 
 # Alertas da BR-101 em Parnamirim (orion-metro:1027)
-curl -s -H 'Accept: application/ld+json' -H 'NGSILD-Tenant: parnamirim' \
+curl -s -H 'Accept: application/ld+json' -H "Link: $LINK" -H 'NGSILD-Tenant: parnamirim' \
   'http://localhost:1027/ngsi-ld/v1/entities?type=Alert&local=true'
 
 # Ônibus da Linha 54 em Parnamirim (orion-metro:1027)
-curl -s -H 'Accept: application/ld+json' -H 'NGSILD-Tenant: parnamirim' \
+curl -s -H 'Accept: application/ld+json' -H "Link: $LINK" -H 'NGSILD-Tenant: parnamirim' \
   'http://localhost:1027/ngsi-ld/v1/entities?type=Vehicle&local=true'
 ```

@@ -66,7 +66,7 @@ Detalhe em [`contrato/publica-consome.md`](contrato/publica-consome.md). Resumo:
 | G5 | status da PolicyRecommendation (`emAnalise`, `aprovada`, `rejeitada`) |
 
 Schemas das extensões: [`contrato/schemas/`](contrato/schemas/).  
-`@context`: [`contrato/context.jsonld`](contrato/context.jsonld), servido em `http://localhost:8008/context.jsonld`. Pedidos que o Orion resolve usam `http://g1-context/context.jsonld` na rede Docker; clientes no host usam `http://localhost:8008/context.jsonld`. Portas, header `Link` e aviso aos grupos: [`g1-core/README.md`](g1-core/README.md).
+`@context`: [`contrato/context.jsonld`](contrato/context.jsonld). No Orion, `@context` e `Link` usam `http://g1-context/context.jsonld`. No navegador/host, para só ver o arquivo: `http://localhost:8008/context.jsonld`. Detalhes: [`g1-core/README.md`](g1-core/README.md).
 
 ## Detalhes do ambiente
 

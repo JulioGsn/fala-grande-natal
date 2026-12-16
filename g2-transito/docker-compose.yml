@@ -16,9 +16,9 @@ services:
       - "8002:8002"
     environment:
       BROKERS_CONFIG_PATH: /app/config/brokers.yaml
-      CONTEXT_MODE: ${CONTEXT_MODE:-core}
+      CONTEXT_MODE: ${CONTEXT_MODE:-contract}
       CONTRACT_CONTEXT_PATH: /app/contrato/context.jsonld
-      NGSILD_CONTEXT_URL: ${NGSILD_CONTEXT_URL:-}
+      NGSILD_CONTEXT_URL: ${NGSILD_CONTEXT_URL:-http://g1-context/context.jsonld}
       SIMULATION_INTERVAL_SECONDS: ${SIMULATION_INTERVAL_SECONDS:-5}
       INGESTION_MODE: ${INGESTION_MODE:-realtime}
       AUTH_ENABLED: ${AUTH_ENABLED:-false}

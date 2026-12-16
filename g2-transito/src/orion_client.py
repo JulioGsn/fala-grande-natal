@@ -71,16 +71,30 @@ class OrionLDClient:
         self._token_expires_at = now + int(payload.get("expires_in", 300))
         return {"Authorization": f"Bearer {self._access_token}"}
 
+    def _link_context_url(self) -> str:
+        """URL que o Orion deve baixar (sempre hostname Docker, nunca localhost:8008)."""
+        ctx = self.settings.ngsi_context
+        if isinstance(ctx, str) and ctx.startswith("http"):
+            return ctx
+        return "http://g1-context/context.jsonld"
+
     async def _headers_for(
         self,
         target: BrokerTarget,
         include_content_type: bool = True,
+        include_link: bool = False,
     ) -> dict[str, str]:
         headers: dict[str, str] = {"Accept": "application/ld+json"}
         if include_content_type:
             headers["Content-Type"] = "application/ld+json"
         if target.tenant:
             headers["NGSILD-Tenant"] = target.tenant
+        if include_link:
+            url = self._link_context_url()
+            headers["Link"] = (
+                f'<{url}>; rel="http://www.w3.org/ns/json-ld#context"; '
+                f'type="application/ld+json"'
+            )
         headers.update(await self._get_auth_header())
         return headers
 
@@ -225,7 +239,9 @@ class OrionLDClient:
         if local_only:
             params["local"] = "true"
 
-        headers = await self._headers_for(target, include_content_type=False)
+        headers = await self._headers_for(
+            target, include_content_type=False, include_link=True
+        )
         resp = await self._http.get(
             f"{target.broker_url}/ngsi-ld/v1/entities",
             params=params,

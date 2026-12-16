@@ -31,7 +31,13 @@ ok "Orion Metro"
 ctx=$(curl -sf "$CONTEXT_URL") || fail "context $CONTEXT_URL"
 echo "$ctx" | grep -q 'corridor' || fail "context sem corridor"
 echo "$ctx" | grep -q 'smartdatamodels.org' || fail "context sem smartdatamodels"
+echo "$ctx" | grep -q 'g1-context/ngsi-ld-core-context.jsonld' || fail "context não aponta core local"
 ok "context contrato ($CONTEXT_URL)"
+
+core_ct=$(curl -sI "${CONTEXT_URL%/*}/ngsi-ld-core-context.jsonld" | tr -d '\r' | grep -i '^Content-Type:' || true)
+echo "$core_ct" | grep -qi 'ld+json\|json' || fail "core context Content-Type: $core_ct"
+curl -sf "${CONTEXT_URL%/*}/ngsi-ld-core-context.jsonld" >/dev/null || fail "core context HTTP"
+ok "core ETSI local no nginx"
 
 natal_muni=$(curl -sf -H 'Accept: application/ld+json' -H "Link: $(orion_link)" -H 'NGSILD-Tenant: natal' \
   "$NATAL/ngsi-ld/v1/entities?type=Municipality&local=true")
@@ -81,6 +87,8 @@ if ! echo "$sub" | grep -Eq 'Vehicle|Transportation/Vehicle'; then
 fi
 echo "$sub" | grep -Eq 'Vehicle|Transportation/Vehicle' || fail "subscription QL sem Vehicle"
 ok "subscription QL cobre Vehicle"
+echo "$sub" | grep -Eq 'CitizenReport|fala-grande-natal.br/CitizenReport' || fail "subscription QL sem CitizenReport"
+ok "subscription QL cobre CitizenReport"
 
 sleep 3
 

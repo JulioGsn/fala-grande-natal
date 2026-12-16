@@ -52,24 +52,28 @@ class G2Settings:
 
 def _load_contract_context() -> tuple[Any, str]:
     """
-    Carrega o @context conforme CONTEXT_MODE:
-    - "core" (padrão): usa o mesmo core context da ETSI adotado em g1-core/seed/app.py,
-      garantindo compatibilidade imediata com a federação e consultas sem header Link.
-    - "contract": carrega o array de ../contrato/context.jsonld (Smart Data Models + extensões).
-    - Se NGSILD_CONTEXT_URL estiver definida (ex.: URL raw do GitHub), usa essa URL diretamente.
+    Carrega o @context conforme NGSILD_CONTEXT_URL / CONTEXT_MODE.
+    Padrão alinhado ao G1: URL http://g1-context/context.jsonld (Orion resolve na rede Docker).
+    - Se NGSILD_CONTEXT_URL estiver definida, usa essa URL no campo @context.
+    - CONTEXT_MODE=contract: carrega o array de ../contrato/context.jsonld (evitar se o
+      array referenciar g1-context — prefira a URL).
+    - CONTEXT_MODE=core: ETSI core (legado; não combina com o seed atual do G1).
     """
     override_url = os.getenv("NGSILD_CONTEXT_URL", "").strip()
     if override_url:
         return override_url, override_url
 
-    mode = os.getenv("CONTEXT_MODE", "core").strip().lower()
+    mode = os.getenv("CONTEXT_MODE", "contract").strip().lower()
     if mode == "contract":
+        # Preferir URL absoluta que o Orion alcança; fallback = URL do G1.
+        default_url = "http://g1-context/context.jsonld"
         repo_default = Path(__file__).resolve().parent.parent.parent / "contrato" / "context.jsonld"
         ctx_path = Path(os.getenv("CONTRACT_CONTEXT_PATH", str(repo_default)))
+        # Se pedirem embutir o arquivo e ele existir *e* NGSILD_CONTEXT_URL não foi setada,
+        # ainda assim devolvemos a URL do nginx para o Orion baixar (offline-safe no stack).
         if ctx_path.exists():
-            data = json.loads(ctx_path.read_text(encoding="utf-8"))
-            ctx = data.get("@context", DEFAULT_CORE_CONTEXT)
-            return ctx, f"contract ({ctx_path})"
+            return default_url, f"contract-url ({default_url}; file present at {ctx_path})"
+        return default_url, f"contract-url ({default_url})"
 
     return DEFAULT_CORE_CONTEXT, f"core ({DEFAULT_CORE_CONTEXT})"
 

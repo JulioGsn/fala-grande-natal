@@ -30,7 +30,7 @@ Fluxo interno: cada Orion grava o estado atual no próprio Mongo; na federação
 | `g1-context` | `g1-context` | Serve `contrato/` (`context.jsonld`, schemas) | 8008 |
 | `seed` | `g1-seed` | Popula dados e encerra | — |
 
-G2–G5 falam com os Orions no host (`localhost:1026` / `1027`) e baixam o context em `http://localhost:8008/context.jsonld`. Na rede `fala-g1`, o mesmo arquivo é `http://g1-context/context.jsonld`.
+G2–G5 falam com os Orions no host (`localhost:1026` / `1027`). Para o Orion, `@context` e header `Link` usam sempre `http://g1-context/context.jsonld` (hostname Docker). `http://localhost:8008/...` serve só para abrir o arquivo no navegador ou no host — **não** use `:8008` no `Link` nem no `@context` enviado ao broker.
 
 ## Tenants
 
@@ -68,7 +68,7 @@ Serviço de identidade (OpenID Connect) em `http://localhost:8080`. O realm `fal
 
 Guarda o histórico. O Orion notifica em `http://quantumleap:8668/v2/notify` (subscriptions criadas pelo seed); o QL grava no CrateDB. A API de consulta no host é `http://localhost:8668`.
 
-As subscriptions usam `QL_TYPES`: Municipality, RoadSegment, WeatherObserved, TrafficFlowObserved, Vehicle, Alert, GtfsRoute, GtfsStop.
+As subscriptions usam `QL_TYPES`: Municipality, RoadSegment, WeatherObserved, TrafficFlowObserved, Vehicle, Alert, GtfsRoute, GtfsStop, CitizenReport, DiscussionSummary, PolicyRecommendation.
 
 O tenant do Orion vira `Fiware-Service` na consulta. Sem esse header (ou com valor diferente do tenant em que o dado foi escrito), a série temporal não aparece.
 
@@ -81,7 +81,9 @@ curl -s -H 'Fiware-Service: natal' \
 
 Pasta `../contrato/`. É o acordo de dados da turma: quem publica/consome cada entidade (`publica-consome.md`), o `@context` JSON-LD (`context.jsonld`) e os JSON Schemas das extensões (`CitizenReport`, `DiscussionSummary`, `PolicyRecommendation`). O nginx `g1-context` serve essa pasta. Os grupos alinham os payloads a esses arquivos antes de gravar no Orion.
 
-Clientes no host usam `http://localhost:8008/context.jsonld`. Pedidos que o Orion precisa resolver (campo `@context` e header `Link`) usam `http://g1-context/context.jsonld` na rede Docker: o broker baixa o documento de dentro do container. O seed grava com `NGSILD_CONTEXT_URL` (default `http://g1-context/context.jsonld`). O `scripts/verify.sh` busca o arquivo no host com `CONTEXT_URL` (default `http://localhost:8008/context.jsonld`) e, quando essa URL é `localhost:8008` ou `127.0.0.1:8008`, reescreve `ORION_CONTEXT_URL` para `http://g1-context/context.jsonld` antes de falar com o Orion.
+Regra: no campo `@context` e no header `Link`, use sempre `http://g1-context/context.jsonld`. O Orion baixa o documento de dentro da rede Docker; `localhost:8008` **não existe** nesse container. No host/navegador, para só ler o arquivo, use `http://localhost:8008/context.jsonld` (e o core ETSI espelhado em `/ngsi-ld-core-context.jsonld`, sem depender da internet).
+
+O seed grava com `NGSILD_CONTEXT_URL` (default `http://g1-context/context.jsonld`). O `scripts/verify.sh` lê o arquivo no host via `CONTEXT_URL` (`localhost:8008`) e fala com o Orion via `ORION_CONTEXT_URL` (`g1-context`).
 
 ```mermaid
 flowchart LR
@@ -105,7 +107,7 @@ flowchart LR
   apps --> metro
 ```
 
-Leitura em que o Orion resolve o `Link` (`ORION_CONTEXT_URL`):
+Leitura (Orion resolve o `Link` — use só `g1-context`):
 
 ```bash
 curl -s -H 'Accept: application/ld+json' \
@@ -114,20 +116,18 @@ curl -s -H 'Accept: application/ld+json' \
   'http://localhost:1026/ngsi-ld/v1/entities?type=Municipality&local=true'
 ```
 
-Clientes no host citam o arquivo publicado em `:8008` com este header. A leitura em que o Orion baixa o context é o bloco anterior (`http://g1-context/context.jsonld`).
+Só para inspecionar o arquivo no host (não é Link pro Orion):
 
 ```bash
-curl -s -H 'Accept: application/ld+json' \
-  -H 'NGSILD-Tenant: natal' \
-  -H 'Link: <http://localhost:8008/context.jsonld>; rel="http://www.w3.org/ns/json-ld#context"; type="application/ld+json"' \
-  'http://localhost:1026/ngsi-ld/v1/entities?type=Municipality&local=true'
+curl -s http://localhost:8008/context.jsonld | head
+curl -sI http://localhost:8008/ngsi-ld-core-context.jsonld | head
 ```
 
 Depois desta mudança, rode o seed de novo (`docker compose up -d --build`). Se uma consulta com o context do contrato não achar entidades gravadas antes, apague os volumes (`docker compose down -v`) e suba de novo.
 
 ## Aviso aos grupos (context + federação + histórico)
 
-1. O `@context` oficial no host é `http://localhost:8008/context.jsonld`. Pedidos que o Orion precisa resolver (campo `@context` e header `Link`) usam `http://g1-context/context.jsonld` na rede Docker; clientes no host usam `http://localhost:8008/context.jsonld`. G2: `CONTEXT_MODE=contract` ou `NGSILD_CONTEXT_URL=http://g1-context/context.jsonld` (na rede `fala-g1`) / `http://localhost:8008/context.jsonld` no host.
+1. No `@context` e no header `Link`, usem sempre `http://g1-context/context.jsonld`. `localhost:8008` é só para abrir o JSON no navegador — o Orion não alcança essa URL. G2: `NGSILD_CONTEXT_URL=http://g1-context/context.jsonld` (ou `CONTEXT_MODE=contract` com essa URL).
 2. Federação: CSR é por tenant. Consulta cruzada Natal↔Metro exige `NGSILD-Tenant` do município alvo.
-3. O contrato inclui `corridor`, `delaySeconds`, `occupancyStatus`, `refRoadSegment`, `refRoute`.
-4. QuantumLeap passa a receber também TrafficFlowObserved, Vehicle, Alert, GtfsRoute e GtfsStop (além das entidades do seed).
+3. O contrato inclui `corridor`, `delaySeconds`, `occupancyStatus`, `refRoadSegment`, `refRoute`. O core ETSI está espelhado em `g1-context` (sem depender da internet na resolução).
+4. QuantumLeap historiará também TrafficFlowObserved, Vehicle, Alert, GtfsRoute, GtfsStop, CitizenReport, DiscussionSummary e PolicyRecommendation (além do seed).

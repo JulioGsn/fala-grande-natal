@@ -76,6 +76,9 @@ QL_TYPES = [
     "Alert",
     "GtfsRoute",
     "GtfsStop",
+    "CitizenReport",
+    "DiscussionSummary",
+    "PolicyRecommendation",
 ]
 
 

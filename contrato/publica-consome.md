@@ -2,9 +2,11 @@
 
 Extensões da turma (`CitizenReport`, `DiscussionSummary`, `PolicyRecommendation`): schemas em `schemas/` e termos em `context.jsonld`.
 
-O `@context` está em `context.jsonld` neste repositório e é servido pelo G1 em
-`http://localhost:8008/context.jsonld` (container `g1-context`). A URL raw do GitHub
-continua válida como espelho do arquivo.
+O `@context` está em `context.jsonld` neste repositório e é servido pelo G1
+(`g1-context`). No Orion use `http://g1-context/context.jsonld` no `@context` e no
+header `Link`. No host/navegador, para só ler o arquivo: `http://localhost:8008/context.jsonld`.
+O core ETSI também está em `ngsi-ld-core-context.jsonld` (mesmo servidor), para não
+depender da internet. A URL raw do GitHub continua como espelho dos arquivos.
 
 Os grupos não se chamam entre si. Leitura e escrita vão no Orion-LD.
 
