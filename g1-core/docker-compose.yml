@@ -141,6 +141,22 @@ services:
       retries: 30
       start_period: 40s
 
+  g1-context:
+    image: nginx:alpine
+    container_name: g1-context
+    ports:
+      - "8008:80"
+    volumes:
+      - ../contrato:/usr/share/nginx/html:ro
+      - ./context-nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
+    networks:
+      - g1
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1/health"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
   seed:
     build: ./seed
     container_name: g1-seed
@@ -151,10 +167,13 @@ services:
         condition: service_healthy
       quantumleap:
         condition: service_healthy
+      g1-context:
+        condition: service_healthy
     environment:
       ORION_NATAL: http://orion-natal:1026
       ORION_METRO: http://orion-metro:1026
       QUANTUMLEAP: http://quantumleap:8668
+      NGSILD_CONTEXT_URL: http://g1-context/context.jsonld
     restart: "no"
     networks:
       - g1

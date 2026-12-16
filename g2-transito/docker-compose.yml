@@ -1,0 +1,39 @@
+# =============================================================================
+# Docker Compose do módulo G2 (Trânsito e Transporte) - Fala, Grande Natal!
+#
+# Pré-requisito: o núcleo do G1 deve estar rodando (cria a rede externa fala-g1):
+#   cd ../g1-core && docker compose up -d --build
+#
+# Subir o G2 integrado ao G1:
+#   cd ../g2-transito && docker compose up -d --build
+# =============================================================================
+
+services:
+  g2-transito:
+    build: .
+    container_name: g2-transito
+    ports:
+      - "8002:8002"
+    environment:
+      BROKERS_CONFIG_PATH: /app/config/brokers.yaml
+      CONTEXT_MODE: ${CONTEXT_MODE:-contract}
+      CONTRACT_CONTEXT_PATH: /app/contrato/context.jsonld
+      NGSILD_CONTEXT_URL: ${NGSILD_CONTEXT_URL:-http://g1-context/context.jsonld}
+      SIMULATION_INTERVAL_SECONDS: ${SIMULATION_INTERVAL_SECONDS:-5}
+      INGESTION_MODE: ${INGESTION_MODE:-realtime}
+      AUTH_ENABLED: ${AUTH_ENABLED:-false}
+      KEYCLOAK_TOKEN_URL: ${KEYCLOAK_TOKEN_URL:-}
+      KEYCLOAK_CLIENT_ID: ${KEYCLOAK_CLIENT_ID:-}
+      KEYCLOAK_CLIENT_SECRET: ${KEYCLOAK_CLIENT_SECRET:-}
+    volumes:
+      - ./config:/app/config:ro
+      - ./data:/app/data:ro
+      - ../contrato/context.jsonld:/app/contrato/context.jsonld:ro
+    restart: unless-stopped
+    networks:
+      - fala-g1
+
+networks:
+  fala-g1:
+    external: true
+    name: fala-g1

@@ -1,6 +1,6 @@
 {
   "@context": [
-    "https://uri.etsi.org/ngsi-ld/v1/ngsi-ld-core-context.jsonld",
+    "http://g1-context/ngsi-ld-core-context.jsonld",
     {
       "Municipality": "https://smartdatamodels.org/dataModel.UrbanMobility/Municipality",
       "RoadSegment": "https://smartdatamodels.org/dataModel.Transportation/RoadSegment",
@@ -19,7 +19,12 @@
       "scope": "https://uri.fala-grande-natal.br/scope",
       "evidence": "https://uri.fala-grande-natal.br/evidence",
       "status": "https://uri.fala-grande-natal.br/status",
-      "summary": "https://uri.fala-grande-natal.br/summary"
+      "summary": "https://uri.fala-grande-natal.br/summary",
+      "corridor": "https://uri.fala-grande-natal.br/corridor",
+      "delaySeconds": "https://uri.fala-grande-natal.br/delaySeconds",
+      "occupancyStatus": "https://uri.fala-grande-natal.br/occupancyStatus",
+      "refRoadSegment": "https://uri.fala-grande-natal.br/refRoadSegment",
+      "refRoute": "https://uri.fala-grande-natal.br/refRoute"
     }
   ]
 }

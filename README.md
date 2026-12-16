@@ -6,7 +6,7 @@ Projeto final da disciplina (PPGTI / UFRN). Cada pasta é um grupo. Os grupos n�
 
 | Pasta | Grupo | O que tem |
 |---|---|---|
-| `g1-core/` | G1 | Brokers, QuantumLeap, Keycloak |
+| `g1-core/` | G1 | Brokers, QuantumLeap, Keycloak, context (`:8008`) |
 | `g2-transito/` | G2 | Trânsito e transporte |
 | `g3-fediverso/` | G3 | Fediverso / relatos |
 | `g4-ia/` | G4 | Agentes de IA |
@@ -66,7 +66,7 @@ Detalhe em [`contrato/publica-consome.md`](contrato/publica-consome.md). Resumo:
 | G5 | status da PolicyRecommendation (`emAnalise`, `aprovada`, `rejeitada`) |
 
 Schemas das extensões: [`contrato/schemas/`](contrato/schemas/).  
-`@context`: [`contrato/context.jsonld`](contrato/context.jsonld) — fica no repositório; os grupos usam o arquivo (ou a URL raw do GitHub). Não há servidor local de context.
+`@context`: [`contrato/context.jsonld`](contrato/context.jsonld). No Orion, `@context` e `Link` usam `http://g1-context/context.jsonld`. No navegador/host, para só ver o arquivo: `http://localhost:8008/context.jsonld`. Detalhes: [`g1-core/README.md`](g1-core/README.md).
 
 ## Detalhes do ambiente
 

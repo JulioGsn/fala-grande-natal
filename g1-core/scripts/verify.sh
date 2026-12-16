@@ -5,30 +5,66 @@ NATAL="${NATAL:-http://localhost:1026}"
 METRO="${METRO:-http://localhost:1027}"
 QL="${QL:-http://localhost:8668}"
 KC="${KC:-http://localhost:8080}"
+CONTEXT_URL="${CONTEXT_URL:-http://localhost:8008/context.jsonld}"
+# Orion baixa o @context na rede Docker. localhost:8008 no container não é o host.
+case "$CONTEXT_URL" in
+  http://localhost:8008/*|http://127.0.0.1:8008/*)
+    ORION_CONTEXT_URL="http://g1-context/${CONTEXT_URL#*://*/}"
+    ;;
+  *)
+    ORION_CONTEXT_URL="$CONTEXT_URL"
+    ;;
+esac
 
 fail() { echo "VERIFY_FAIL: $*" >&2; exit 1; }
 ok() { echo "ok: $*"; }
+
+orion_link() {
+  printf '<%s>; rel="http://www.w3.org/ns/json-ld#context"; type="application/ld+json"' "$ORION_CONTEXT_URL"
+}
 
 curl -sf "$NATAL/version" >/dev/null || fail "Orion Natal /version"
 ok "Orion Natal"
 curl -sf "$METRO/version" >/dev/null || fail "Orion Metro /version"
 ok "Orion Metro"
 
-natal_muni=$(curl -sf -H 'Accept: application/ld+json' -H 'NGSILD-Tenant: natal' \
+ctx=$(curl -sf "$CONTEXT_URL") || fail "context $CONTEXT_URL"
+echo "$ctx" | grep -q 'corridor' || fail "context sem corridor"
+echo "$ctx" | grep -q 'smartdatamodels.org' || fail "context sem smartdatamodels"
+echo "$ctx" | grep -q 'g1-context/ngsi-ld-core-context.jsonld' || fail "context não aponta core local"
+ok "context contrato ($CONTEXT_URL)"
+
+core_ct=$(curl -sI "${CONTEXT_URL%/*}/ngsi-ld-core-context.jsonld" | tr -d '\r' | grep -i '^Content-Type:' || true)
+echo "$core_ct" | grep -qi 'ld+json\|json' || fail "core context Content-Type: $core_ct"
+curl -sf "${CONTEXT_URL%/*}/ngsi-ld-core-context.jsonld" >/dev/null || fail "core context HTTP"
+ok "core ETSI local no nginx"
+
+natal_muni=$(curl -sf -H 'Accept: application/ld+json' -H "Link: $(orion_link)" -H 'NGSILD-Tenant: natal' \
   "$NATAL/ngsi-ld/v1/entities?type=Municipality&local=true")
 echo "$natal_muni" | grep -q 'Municipality:Natal' || fail "Municipality natal"
 ok "Municipality natal"
 
-parna_muni=$(curl -sf -H 'Accept: application/ld+json' -H 'NGSILD-Tenant: parnamirim' \
+parna_muni=$(curl -sf -H 'Accept: application/ld+json' -H "Link: $(orion_link)" -H 'NGSILD-Tenant: parnamirim' \
   "$METRO/ngsi-ld/v1/entities?type=Municipality&local=true")
 echo "$parna_muni" | grep -q 'Municipality:Parnamirim' || fail "Municipality parnamirim"
 ok "Municipality parnamirim"
 
-# Federação: registro existe no Natal apontando para o Metro
-regs=$(curl -sf -H 'Accept: application/ld+json' \
+# Federação por tenant: CSR no mesmo NGSILD-Tenant da consulta
+regs=$(curl -sf -H 'Accept: application/ld+json' -H 'NGSILD-Tenant: parnamirim' \
   "$NATAL/ngsi-ld/v1/csourceRegistrations/")
-echo "$regs" | grep -q 'MetroOnNatal' || fail "CSR MetroOnNatal"
-ok "federação registrada"
+echo "$regs" | grep -q 'MetroOnNatal:parnamirim' || fail "CSR MetroOnNatal@parnamirim"
+ok "CSR no tenant parnamirim (broker Natal)"
+
+# Consulta no broker Natal com tenant da Metro deve trazer entidade via federação
+fed=$(curl -sf -H 'Accept: application/ld+json' -H "Link: $(orion_link)" -H 'NGSILD-Tenant: parnamirim' \
+  "$NATAL/ngsi-ld/v1/entities?type=Municipality")
+echo "$fed" | grep -q 'Municipality:Parnamirim' || fail "federação Natal→Metro (parnamirim)"
+ok "federação Natal→Metro (Municipality Parnamirim)"
+
+fed2=$(curl -sf -H 'Accept: application/ld+json' -H "Link: $(orion_link)" -H 'NGSILD-Tenant: natal' \
+  "$METRO/ngsi-ld/v1/entities?type=Municipality")
+echo "$fed2" | grep -q 'Municipality:Natal' || fail "federação Metro→Natal"
+ok "federação Metro→Natal (Municipality Natal)"
 
 # Atualiza temperatura e consulta QuantumLeap
 curl -sf -X PATCH \
@@ -36,8 +72,23 @@ curl -sf -X PATCH \
   -H 'Accept: application/ld+json' \
   -H 'NGSILD-Tenant: natal' \
   "$NATAL/ngsi-ld/v1/entities/urn:ngsi-ld:WeatherObserved:Natal:downtown/attrs" \
-  -d '{"temperature":{"type":"Property","value":30.2},"@context":"https://uri.etsi.org/ngsi-ld/v1/ngsi-ld-core-context.jsonld"}' \
+  -d "{\"temperature\":{\"type\":\"Property\",\"value\":30.2},\"@context\":\"$ORION_CONTEXT_URL\"}" \
   >/dev/null || fail "PATCH WeatherObserved"
+
+# Link pede representação compacta; Orion pode ainda devolver IRI expandido.
+sub=$(curl -sf \
+  -H 'Accept: application/ld+json' \
+  -H "Link: $(orion_link)" \
+  -H 'NGSILD-Tenant: natal' \
+  "$NATAL/ngsi-ld/v1/subscriptions/urn:ngsi-ld:Subscription:QL:Natal" || true)
+if ! echo "$sub" | grep -Eq 'Vehicle|Transportation/Vehicle'; then
+  sub=$(curl -sf -H 'Accept: application/ld+json' -H 'NGSILD-Tenant: natal' \
+    "$NATAL/ngsi-ld/v1/subscriptions/urn:ngsi-ld:Subscription:QL:Natal")
+fi
+echo "$sub" | grep -Eq 'Vehicle|Transportation/Vehicle' || fail "subscription QL sem Vehicle"
+ok "subscription QL cobre Vehicle"
+echo "$sub" | grep -Eq 'CitizenReport|fala-grande-natal.br/CitizenReport' || fail "subscription QL sem CitizenReport"
+ok "subscription QL cobre CitizenReport"
 
 sleep 3
 

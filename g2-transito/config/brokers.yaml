@@ -1,0 +1,44 @@
+# =============================================================================
+# Tabela de roteamento do G2 alinhada à topologia oficial do G1:
+#   - Broker A (Natal):  http://orion-natal:1026  -> tenant: natal
+#   - Broker B (Metro):  http://orion-metro:1026  -> tenants: parnamirim,
+#                        saogoncalo, macaiba, extremoz
+#
+# Caso rode o G2 fora do Docker (direto no host), troque:
+#   orion-natal:1026 -> localhost:1026
+#   orion-metro:1026 -> localhost:1027
+# =============================================================================
+
+# Tenant dono de linhas/ônibus intermunicipais Parnamirim <-> Natal (ex.: Linha 54)
+intermunicipal_tenant_key: "parnamirim"
+
+municipalities:
+  natal:
+    name: "Natal"
+    slug: "Natal"
+    broker_url: "http://orion-natal:1026"
+    tenant: "natal"
+
+  parnamirim:
+    name: "Parnamirim"
+    slug: "Parnamirim"
+    broker_url: "http://orion-metro:1026"
+    tenant: "parnamirim"
+
+  saogoncalo:
+    name: "São Gonçalo do Amarante"
+    slug: "SaoGoncalo"
+    broker_url: "http://orion-metro:1026"
+    tenant: "saogoncalo"
+
+  macaiba:
+    name: "Macaíba"
+    slug: "Macaiba"
+    broker_url: "http://orion-metro:1026"
+    tenant: "macaiba"
+
+  extremoz:
+    name: "Extremoz"
+    slug: "Extremoz"
+    broker_url: "http://orion-metro:1026"
+    tenant: "extremoz"
