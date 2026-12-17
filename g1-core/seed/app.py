@@ -244,7 +244,7 @@ def seed_tenant(tenant: str, meta: dict[str, Any]) -> None:
             "type": "RoadSegment",
             "name": prop(f"BR-101 · {meta['name']}"),
             "location": geo(coords),
-            "refMunicipality": {
+            "municipality": {
                 "type": "Relationship",
                 "object": municipality_id,
             },

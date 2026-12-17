@@ -36,6 +36,7 @@
       }
     },
     "location": {
+      "description": "Sem local reconhecido no relato: centroide do Municipality e sem address_string/refRoadSegment. Com local: coordenadas arredondadas a 3 casas (~100 m, LGPD).",
       "type": "object",
       "required": ["type", "value"],
       "properties": {
@@ -69,6 +70,59 @@
       "properties": {
         "type": { "const": "Property" },
         "value": { "type": "string", "minLength": 1 }
+      }
+    },
+    "service_request_id": {
+      "description": "Opcional. Identificador Open311 (mesmo hash do id).",
+      "type": "object",
+      "required": ["type", "value"],
+      "properties": {
+        "type": { "const": "Property" },
+        "value": { "type": "string" }
+      }
+    },
+    "requested_datetime": {
+      "description": "Opcional. Quando o relato foi feito (ISO 8601).",
+      "type": "object",
+      "required": ["type", "value"],
+      "properties": {
+        "type": { "const": "Property" }
+      }
+    },
+    "status": {
+      "description": "Opcional. Ciclo do relato: open até a devolutiva, depois closed.",
+      "type": "object",
+      "required": ["type", "value"],
+      "properties": {
+        "type": { "const": "Property" },
+        "value": { "type": "string", "enum": ["open", "closed"] }
+      }
+    },
+    "address_string": {
+      "description": "Opcional. Endereço ou via citada; ausente quando location é o centroide do município.",
+      "type": "object",
+      "required": ["type", "value"],
+      "properties": {
+        "type": { "const": "Property" },
+        "value": { "type": "string" }
+      }
+    },
+    "reporterPseudonym": {
+      "description": "Opcional. Autor pseudonimizado (hash com salt, LGPD). Nunca dados pessoais do autor.",
+      "type": "object",
+      "required": ["type", "value"],
+      "properties": {
+        "type": { "const": "Property" },
+        "value": { "type": "string" }
+      }
+    },
+    "refRoadSegment": {
+      "description": "Opcional. Trecho de via citado no relato.",
+      "type": "object",
+      "required": ["type", "object"],
+      "properties": {
+        "type": { "const": "Relationship" },
+        "object": { "type": "string", "pattern": "^urn:ngsi-ld:RoadSegment:.+" }
       }
     }
   },
