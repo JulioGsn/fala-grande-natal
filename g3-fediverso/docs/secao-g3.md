@@ -59,7 +59,7 @@ Acordos que decidem se a devolutiva funciona (pedidos ao G1 neste Docs):
 
 | Semana | G3 |
 | :- | :- |
-| 1 | Duas instâncias Mastodon federadas com @natal e @parnamirim (feito) e schema do CitizenReport entregue ao G1 (pendente) |
+| 1 | Duas instâncias Mastodon federadas com @natal e @parnamirim (feito) e proposta do CitizenReport entregue ao G1 no Docs (feito; aguardando o G1 incluir os extras no contrato) |
 | 2 | Bot de ingestão publicando no Orion e simulador de cidadãos com o roteiro da BR-101 |
 | 3 | Subscrição NGSI-LD, webhook de devolutiva e respostas nas threads |
 | 4 | Ensaio da demo ponta a ponta e as outras três cidades, se der tempo |
@@ -68,14 +68,17 @@ O simulador tira a dependência de gente digitando ao vivo na apresentação e s
 
 ## Pendências
 
-### Semana 1: contrato
-- [ ] Registrar no Docs os extras do CitizenReport (campos Open311, reporterPseudonym, refRoadSegment) e a regra de location para relatos sem local
-- [ ] Pedir ao G1/G4 a lista de municípios afetados e a referência aos CitizenReport em PolicyRecommendation
-- [ ] Pedir ao G1/G5 o campo com o texto de resposta aprovado em PolicyRecommendation
-- [ ] Subir o g1-core e confirmar o contexto do seed e a federação por tenant
+### Semana 1: instâncias e contrato
+- [x] Duas instâncias Mastodon (Natal e Parnamirim) federando, com contas oficiais e de cidadãos e tokens (14/12)
+- [x] Rede do G3 migrada para 172.16.0.0/24, a pedido do G1, e federação testada de novo (16/12)
+- [x] Registrar no Docs os extras do CitizenReport (campos Open311, reporterPseudonym, refRoadSegment) e a regra de location para relatos sem local
+- [x] Pedir ao G1/G4 a lista de municípios afetados e a referência aos CitizenReport em PolicyRecommendation
+- [x] Pedir ao G1/G5 o campo com o texto de resposta aprovado em PolicyRecommendation
+- [x] Contexto do seed e federação por tenant corrigidos pelo G1 (16/12)
+- [x] Subir o g1-core e testar: consulta com o `@context` da turma, consulta federada por tenant e gravação de um CitizenReport de teste (16/12)
 
 ### Semana 2: ingestão
-- [ ] Conectar a ponte ao Orion-LD do G1 (tenant por município)
+- [ ] Conectar a ponte ao Orion-LD do G1 (tenant por município, `@context` `http://g1-context/context.jsonld`)
 - [ ] Bot ActivityPub → NGSI-LD publicando CitizenReport
 - [ ] Geolocalização (gazetteer de bairros e vias, refRoadSegment)
 - [ ] Categorização inicial por hashtag e palavras-chave
