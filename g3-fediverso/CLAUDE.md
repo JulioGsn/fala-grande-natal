@@ -124,7 +124,12 @@ Headers: `Content-Type: application/ld+json` e `Accept: application/ld+json`. Qu
 - O seed agora grava com o `@context` da turma (`NGSILD_CONTEXT_URL`, default `http://g1-context/context.jsonld`).
 - As `csourceRegistrations` são criadas por tenant, e o `verify.sh` faz consulta cruzada Natal↔Metro. Consulta federada exige o `NGSILD-Tenant` do município alvo.
 - O QuantumLeap passou a historiar também `CitizenReport`, `DiscussionSummary` e `PolicyRecommendation` (e os tipos do G2). Nada a fazer do nosso lado.
-- Falta só **testarmos** subindo o `g1-core` (ainda não rodamos).
+- **Testado em 16/12/2026** (G1 e G3 juntos no Mac):
+  - consulta com `Link` do contrato acha `Municipality`/`RoadSegment` do seed; **sem o `Link` volta vazio**;
+  - federação por tenant funciona nos dois sentidos (Parnamirim pelo :1026, Natal pelo :1027);
+  - `CitizenReport` do esboço passou no `jsonschema`, upsert no tenant `parnamirim` deu 201, voltou com todos os campos (extras inclusive, via `@vocab`), saiu na consulta federada, no filtro `q=theme=="transito"` + `georel=near` e no QuantumLeap (`Fiware-Service: parnamirim`). A entidade de teste foi apagada do Orion; o histórico dela continua no QL.
+- **Problema no Mac arm64:** a imagem `crate:4.1.4` tem uma variante arm64 quebrada (`rosetta error: failed to open elf at /lib64/ld-linux-x86-64.so.2`), e o `g1-core` não sobe. Contorno sem mexer na pasta do G1: um override com `services: crate-db: platform: linux/amd64`, passado com `docker compose -f docker-compose.yml -f <override> up -d --build`. Pedido ao G1 para pôr o `platform` no compose deles.
+- Memória com G1 + G3 no ar: cerca de 2,1 GB do G1 (Keycloak 1,1 GB, CrateDB 0,7 GB) + 2,2 GB do G3, de 5,8 GB da VM. Com G2 e G4 juntos, deve ser preciso aumentar a memória do Docker Desktop.
 
 ### O que o G2 publica e nos interessa (merge de 16/12/2026)
 

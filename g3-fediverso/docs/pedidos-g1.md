@@ -137,3 +137,10 @@ Lemos o código do `g1-core` e queremos confirmar duas coisas antes de depender 
 
 - **`@context` do seed.** O `seed/app.py` grava as entidades só com o contexto core do NGSI-LD, e não com `contrato/context.jsonld`. O Orion-LD guarda os tipos expandidos. Uma consulta `type=RoadSegment` feita com o contexto da turma encontra as entidades do seed? Se não, sugerimos gravar o seed com o contexto da turma.
 - **Registrations da federação.** O seed cria as `csourceRegistrations` sem o header `NGSILD-Tenant`, ou seja, no tenant padrão, e as entidades ficam nos tenants `natal` e `parnamirim`. Uma consulta federada com `NGSILD-Tenant: natal` (sem `local=true`) alcança o broker Metro? O `verify.sh` só confere se o registro existe. Um teste de consulta cruzada por tenant ajudaria todos os grupos.
+
+## 9. CrateDB não sobe em Mac com Apple Silicon (16/12/2026)
+
+- **Grupo:** G3 · **Operação:** ajuste no `g1-core/docker-compose.yml`
+- **Problema:** a imagem `crate:4.1.4` tem uma variante arm64 quebrada. O container sai com código 133 e `rosetta error: failed to open elf at /lib64/ld-linux-x86-64.so.2`, e por dependência nada mais sobe (Orion, QuantumLeap, seed).
+- **Pedido:** acrescentar `platform: linux/amd64` ao serviço `crate-db`. Testamos assim e tudo funcionou (`SEED_OK`, consultas com o `@context`, federação por tenant e histórico no QuantumLeap). Em máquinas x86 a linha não muda nada.
+
