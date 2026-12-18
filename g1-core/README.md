@@ -12,6 +12,10 @@ docker compose logs -f seed   # esperar SEED_OK
 
 Se o CrateDB não subir: `sudo sysctl -w vm.max_map_count=262144` e rode o Compose de novo.
 
+No Mac com Apple Silicon o CrateDB roda emulado (`platform: linux/amd64`), porque a imagem arm64 da 4.1.4 quebra.
+
+Memória: o G1 sozinho usa cerca de 2,3 GB (Keycloak ~1,5 GB, CrateDB ~0,5 GB). Com o G3 (Mastodon) junto, o G3 mediu cerca de 4,3 GB. Reserve pelo menos 6 GB para o Docker.
+
 ## Containers
 
 Todos os serviços sobem na rede Docker `fala-g1` e se alcançam pelo **nome do serviço** (ex.: `orion-natal:1026`, `mongo-metro:27017`, `g1-context`). Do host, só entram as portas publicadas (`1026`, `1027`, `8668`, `8080`, `4200`, `8008`).

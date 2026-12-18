@@ -77,6 +77,8 @@ services:
 
   crate-db:
     image: crate:4.1.4
+    # A variante arm64 da 4.1.4 quebra no Mac (Apple Silicon); em x86 não muda nada.
+    platform: linux/amd64
     container_name: g1-crate
     ports:
       - "4200:4200"
