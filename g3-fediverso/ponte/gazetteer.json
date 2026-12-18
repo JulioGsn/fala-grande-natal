@@ -1,0 +1,43 @@
+{
+  "_fontes": "centroides: seed do G1; br101 e divisa: corredores do G2 (Macaíba e Extremoz usam o centroide); bairros e vias: © colaboradores do OpenStreetMap (ODbL)",
+  "municipios": {
+    "natal": {"slug": "Natal", "nome": "Natal", "broker": "natal", "centroide": [-35.209, -5.795], "br101": [-35.222, -5.865]},
+    "parnamirim": {"slug": "Parnamirim", "nome": "Parnamirim", "broker": "metro", "centroide": [-35.263, -5.916], "br101": [-35.25, -5.901]},
+    "saogoncalo": {"slug": "SaoGoncalo", "nome": "São Gonçalo do Amarante", "broker": "metro", "centroide": [-35.329, -5.783], "br101": [-35.291, -5.779]},
+    "macaiba": {"slug": "Macaiba", "nome": "Macaíba", "broker": "metro", "centroide": [-35.354, -5.858], "br101": [-35.354, -5.858]},
+    "extremoz": {"slug": "Extremoz", "nome": "Extremoz", "broker": "metro", "centroide": [-35.307, -5.707], "br101": [-35.307, -5.707]}
+  },
+  "lugares": [
+    {"nome": "Ponta Negra", "municipio": "natal", "termos": ["ponta negra"], "coordenadas": [-35.177, -5.874]},
+    {"nome": "Capim Macio", "municipio": "natal", "termos": ["capim macio"], "coordenadas": [-35.201, -5.858]},
+    {"nome": "Neópolis", "municipio": "natal", "termos": ["neopolis"], "coordenadas": [-35.209, -5.867]},
+    {"nome": "Lagoa Nova", "municipio": "natal", "termos": ["lagoa nova"], "coordenadas": [-35.213, -5.823]},
+    {"nome": "Candelária", "municipio": "natal", "termos": ["candelaria"], "coordenadas": [-35.219, -5.836]},
+    {"nome": "Tirol", "municipio": "natal", "termos": ["tirol"], "coordenadas": [-35.199, -5.804]},
+    {"nome": "Petrópolis", "municipio": "natal", "termos": ["petropolis"], "coordenadas": [-35.198, -5.785]},
+    {"nome": "Ribeira", "municipio": "natal", "termos": ["ribeira"], "coordenadas": [-35.206, -5.777]},
+    {"nome": "Cidade Alta", "municipio": "natal", "termos": ["cidade alta"], "coordenadas": [-35.209, -5.786]},
+    {"nome": "Alecrim", "municipio": "natal", "termos": ["alecrim"], "coordenadas": [-35.219, -5.799]},
+    {"nome": "Cidade da Esperança", "municipio": "natal", "termos": ["cidade da esperanca"], "coordenadas": [-35.235, -5.825]},
+    {"nome": "Pitimbu", "municipio": "natal", "termos": ["pitimbu"], "coordenadas": [-35.232, -5.863]},
+    {"nome": "Potengi", "municipio": "natal", "termos": ["potengi"], "coordenadas": [-35.252, -5.753]},
+    {"nome": "Igapó", "municipio": "natal", "termos": ["igapo"], "coordenadas": [-35.262, -5.769]},
+    {"nome": "Pajuçara", "municipio": "natal", "termos": ["pajucara"], "coordenadas": [-35.236, -5.737]},
+    {"nome": "Lagoa Azul", "municipio": "natal", "termos": ["lagoa azul"], "coordenadas": [-35.261, -5.723]},
+    {"nome": "Arena das Dunas", "municipio": "natal", "termos": ["arena das dunas"], "coordenadas": [-35.213, -5.827]},
+    {"nome": "Avenida Prudente de Morais", "municipio": "natal", "termos": ["prudente de morais"], "coordenadas": [-35.209, -5.81]},
+    {"nome": "Avenida Senador Salgado Filho", "municipio": "natal", "termos": ["salgado filho"], "coordenadas": [-35.209, -5.845]},
+    {"nome": "Avenida Engenheiro Roberto Freire", "municipio": "natal", "termos": ["roberto freire"], "coordenadas": [-35.204, -5.852]},
+    {"nome": "Nova Parnamirim", "municipio": "parnamirim", "termos": ["nova parnamirim"], "coordenadas": [-35.207, -5.886]},
+    {"nome": "Emaús", "municipio": "parnamirim", "termos": ["emaus"], "coordenadas": [-35.242, -5.879]},
+    {"nome": "Cohabinal", "municipio": "parnamirim", "termos": ["cohabinal"], "coordenadas": [-35.267, -5.925]},
+    {"nome": "Passagem de Areia", "municipio": "parnamirim", "termos": ["passagem de areia"], "coordenadas": [-35.282, -5.911]},
+    {"nome": "Rosa dos Ventos", "municipio": "parnamirim", "termos": ["rosa dos ventos"], "coordenadas": [-35.277, -5.923]},
+    {"nome": "Monte Castelo", "municipio": "parnamirim", "termos": ["monte castelo"], "coordenadas": [-35.265, -5.908]},
+    {"nome": "Pirangi do Norte", "municipio": "parnamirim", "termos": ["pirangi do norte"], "coordenadas": [-35.13, -5.973]},
+    {"nome": "Avenida Maria Lacerda Montenegro", "municipio": "parnamirim", "termos": ["maria lacerda"], "coordenadas": [-35.218, -5.878]},
+    {"nome": "Avenida Ayrton Senna", "municipio": "parnamirim", "termos": ["ayrton senna"], "coordenadas": [-35.2, -5.887]},
+    {"nome": "divisa Natal/Parnamirim", "municipio": "natal", "termos": ["divisa"], "coordenadas": [-35.236, -5.887]},
+    {"nome": "divisa Natal/Parnamirim", "municipio": "parnamirim", "termos": ["divisa"], "coordenadas": [-35.236, -5.887]}
+  ]
+}

@@ -2,6 +2,8 @@
 
 Responsável: Welkson (G3) · 15/12/2026 · revisto em 16/12/2026 após o merge do G1 (`9734dbb`)
 
+**Atualização de 17/12/2026 (commit `f71a90c`):** o G1 atendeu os itens 1, 2, 7 e 9, e o 8 já estava resolvido. Continuam abertos os itens 3 a 6, sobre `PolicyRecommendation`, que dependem de G4 e G5.
+
 Contexto: lemos `contrato/` do repositório central (commit `c3a488c`) e validamos o esboço do `CitizenReport` contra o schema. Os pedidos abaixo seguem o roteiro do README: tipo afetado, tipo de atributo, obrigatório ou opcional, quem publica e quem consome, e um payload de exemplo em NGSI-LD normalized.
 
 | # | Tipo afetado | Pedido | Decide |
