@@ -51,6 +51,28 @@ e importe `certs/ca.crt` como autoridade confiável (ou aceite o aviso do navega
 - Tokens de API (para o bot ponte e o simulador): `credenciais/tokens.env`
 - `@natal` e `@parnamirim` já se seguem, então posts de uma chegam à outra.
 
+## Ponte e simulador (precisam do `g1-core` no ar)
+
+A ponte lê as hashtags `#transito`, `#onibus`, `#transporte`, `#saude` e `#seguranca` e as menções
+a `@natal` e `@parnamirim`, e grava cada post como `CitizenReport` no Orion-LD do município.
+
+```bash
+docker compose --profile ponte up -d --build      # sobe a ponte (e o Mastodon)
+docker compose --profile ponte logs -f ponte
+docker compose --profile demo run --rm simulador  # crise no G2 + posts dos cidadãos
+```
+
+O simulador aceita `--sem-g2` (só os posts) e `--rapido` (sem pausas). O roteiro está em
+`simulador/roteiro.json`, e os bairros e vias reconhecidos, em `ponte/gazetteer.json`.
+
+Para parar tudo, inclua o profile: `docker compose --profile ponte down`. Faça isso antes de
+derrubar o `g1-core`, porque a ponte usa a rede `fala-g1`.
+
+O vínculo entre relato e post e o salt dos pseudônimos ficam só em `data/ponte/ponte.db`, fora
+do git. Não apague esse arquivo: sem ele não dá para responder na thread original.
+
+Testes: `cd ponte && python3 -m unittest`.
+
 ## Teste rápido de federação
 
 ```bash

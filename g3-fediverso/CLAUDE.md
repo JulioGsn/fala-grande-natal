@@ -10,7 +10,7 @@ Git: quando pedirem commit/push, fazer **sempre direto na `main`**, sem criar br
 - Repositório central: `github.com/raduanoliveira/fala-grande-natal` (upstream). Fork do usuário: `github.com/welkson/fala-grande-natal` (`origin`, por SSH). Clone local: `/Users/welkson/Research/fala-grande-natal`. O remoto `upstream` ainda não foi configurado.
 - A raiz do monorepo tem `.gitignore` próprio que **não** cobre nossos segredos. O `g3-fediverso/.gitignore` cobre `certs/`, `data/` e `credenciais/`. **`env/` é versionado de propósito** desde 16/12/2026 (PoC acadêmica, pedido do usuário) para os colegas subirem a stack sem gerar segredos; não reutilizar esses segredos fora do ambiente local. Conferir com `git status` antes de commitar.
 - Só mexer em `g3-fediverso/`. `contrato/` e `g1-core/` são do G1: mudança de schema ou `@context` vira **pedido no Docs do projeto** (seção do grupo ou "Pedidos ao G1"), não edição direta. Docs: https://docs.google.com/document/d/1KeN6VBO9b5P9a6g1peKhIYmDU5CA1Jj1OwXcUNKnkug/edit
-- Feito: instâncias Mastodon federadas, contas, tokens. **Falta**: `ponte/`, webhook de devolutiva, `simulador/`, integração com o Orion do G1 (ver "Próximos passos").
+- Feito: instâncias Mastodon federadas, contas, tokens, `ponte/` e `simulador/` (18/12/2026). **Falta**: webhook de devolutiva, que depende de G4 e G5 (ver "Próximos passos").
 
 ## Contexto acadêmico
 
@@ -112,12 +112,11 @@ Headers: `Content-Type: application/ld+json` e `Accept: application/ld+json`. Qu
 
 1. **Nomes dos campos.** O schema do `CitizenReport` exige `theme`, `municipality` (Relationship), `location`, `channel` e `description`. Nosso esboço anterior usava `service_code`/`refMunicipality` e **falha** na validação (conferido com `jsonschema`). O texto do schema diz "base Open311", mas nenhum campo é do Open311. Como `additionalProperties` é `true`, dá para manter os campos Open311 como extras opcionais.
 2. **`theme`** é enum: `transito`, `transporte`, `saude`, `seguranca`, `outro` (sem acento). `#onibus` mapeia para `transporte`.
-3. **`location` é obrigatória.** Posts sem local reconhecido precisam de fallback (ex.: centroide do `Municipality`, já arredondado, o que também serve à LGPD). Decidir.
+3. **`location` é obrigatória.** Sem local reconhecido, vai o centroide do `Municipality`, sem `address_string` nem `refRoadSegment` (regra aceita pelo G1 em 17/12, está no schema).
 4. **IDs com maiúscula** (`Municipality:Parnamirim`, `RoadSegment:Parnamirim:BR101`). Nosso esboço usava minúsculas e `br101-km95`: não existe segmento por km, só um `RoadSegment` BR101 por município, posicionado no centroide.
 5. **`PolicyRecommendation` não cobre a devolutiva**: `municipality` é um único Relationship (sem lista de afetados, ainda que `scope` possa ser `inter`), `evidence` é lista de strings sem dizer que são IDs de `CitizenReport`, e **não há campo com o texto de resposta aprovado**. Status do G5: `emAnalise`, `aprovada`, `rejeitada` (nossos exemplos antigos usavam `pending`/`approved`/`rejected`).
 6. **Subscrições são por tenant**: para ouvir `PolicyRecommendation` aprovada, criar uma subscrição em cada tenant que G4/G5 usarem (5 no total). Não assumir que a federação propaga subscrições.
-7. **Inconsistência interna do G1** (ainda aberta em 16/12): o `RoadSegment` do seed usa `refMunicipality` (termo que nem está no `@context`), enquanto os schemas e o G2 usam `municipality`.
-8. **Extras do `CitizenReport` no `@context`** (16/12): só `refRoadSegment` entrou (e `status` já existia). `service_request_id`, `requested_datetime`, `address_string` e `reporterPseudonym` ainda caem no `@vocab` default; continuam pedidos ao G1.
+7. ~~`refMunicipality` no seed~~ e ~~extras do `CitizenReport` fora do `@context`~~: resolvidos pelo G1 em 17/12 (commit `f71a90c`). O schema agora descreve os extras; `CitizenReport.status` é `open` ou `closed`.
 
 ### Suspeitas sobre o G1 (resolvidas pelo G1 em 16/12/2026, commits `028ec5c` e `39fb9a7`)
 
@@ -128,7 +127,7 @@ Headers: `Content-Type: application/ld+json` e `Accept: application/ld+json`. Qu
   - consulta com `Link` do contrato acha `Municipality`/`RoadSegment` do seed; **sem o `Link` volta vazio**;
   - federação por tenant funciona nos dois sentidos (Parnamirim pelo :1026, Natal pelo :1027);
   - `CitizenReport` do esboço passou no `jsonschema`, upsert no tenant `parnamirim` deu 201, voltou com todos os campos (extras inclusive, via `@vocab`), saiu na consulta federada, no filtro `q=theme=="transito"` + `georel=near` e no QuantumLeap (`Fiware-Service: parnamirim`). A entidade de teste foi apagada do Orion; o histórico dela continua no QL.
-- **Problema no Mac arm64:** a imagem `crate:4.1.4` tem uma variante arm64 quebrada (`rosetta error: failed to open elf at /lib64/ld-linux-x86-64.so.2`), e o `g1-core` não sobe. Contorno sem mexer na pasta do G1: um override com `services: crate-db: platform: linux/amd64`, passado com `docker compose -f docker-compose.yml -f <override> up -d --build`. Pedido ao G1 para pôr o `platform` no compose deles.
+- O `crate:4.1.4` quebrava no Mac arm64; o G1 pôs `platform: linux/amd64` no compose em 17/12. O override não é mais necessário.
 - Memória com G1 + G3 no ar: cerca de 2,1 GB do G1 (Keycloak 1,1 GB, CrateDB 0,7 GB) + 2,2 GB do G3, de 5,8 GB da VM. Com G2 e G4 juntos, deve ser preciso aumentar a memória do Docker Desktop.
 
 ### O que o G2 publica e nos interessa (merge de 16/12/2026)
@@ -139,28 +138,26 @@ Headers: `Content-Type: application/ld+json` e `Accept: application/ld+json`. Qu
 
 ## Próximos passos do G3
 
-1. **`ponte/` — bot de ingestão (Python + Mastodon.py):**
-   - Um token por instância, ouvindo `stream_hashtag(tag, local=True)` para não duplicar posts federados. Fallback por polling em `/api/v1/timelines/tag/:tag` com `since_id`.
-   - Também ouve as menções às contas oficiais (notificações).
-   - Grava no Orion-LD do G1 por upsert (`POST /ngsi-ld/v1/entityOperations/upsert`), com `NGSILD-Tenant` do município (Natal em :1026, os demais em :1027) e `"@context": "http://g1-context/context.jsonld"` (nunca `localhost:8008`).
-   - ID idempotente: `urn:ngsi-ld:CitizenReport:<sha256(uri do status)>`.
-   - `theme` por hashtag e palavras-chave, com e sem acento: `#transito`/`#trânsito`, `#onibus`, `#saude`, `#seguranca`. Classificação por LLM é tarefa do G4.
-   - Geolocalização por gazetteer de bairros e vias; `RoadSegment` do G1 só existe como BR101 por município.
-   - LGPD:
-     - autor só como hash com salt;
-     - coordenadas arredondadas a 3 casas decimais;
-     - não publicar handle nem texto com menções a pessoas;
-     - o mapeamento CitizenReport → status original fica num SQLite privado do bot, nunca no Orion.
+1. **`ponte/` — feita em 18/12/2026.** Serviço no profile `ponte` do compose, só com `requests`.
+   - **Polling** a cada 5 s com `min_id` (decisão do usuário; sem streaming). O cursor só avança depois de gravar no Orion, então queda de rede não perde post. Na primeira execução não importa o histórico.
+   - Lê as hashtags `transito`, `onibus`, `transporte`, `saude` e `seguranca` (limite da API: 1 + 4; o Mastodon ignora acentos) com `local=true`, e as menções às contas oficiais.
+   - Ignora posts restritos e diretos, e os das contas oficiais (senão a devolutiva viraria relato).
+   - Município, nesta ordem: hashtag, bairro ou via, conta @cidade mencionada, instância do autor.
+   - ID e pseudônimo são **HMAC com salt**, não `sha256(uri)`: os posts são públicos e daria para refazer o hash. O salt fica em `data/ponte/ponte.db`; **apagar esse arquivo muda os IDs e perde o vínculo relato-post**.
+   - A tabela `relato` guarda `instancia`, `status_id` e `acct`, que a devolutiva usa para responder na thread.
+   - Nomes de pessoas escritos por extenso no texto não são removidos (limitação conhecida).
+   - `gazetteer.json`: bairros e vias do OpenStreetMap; pontos da BR-101 iguais aos do G2.
+   - Testes: `cd ponte && python3 -m unittest`.
 2. **Webhook de devolutiva (FastAPI):**
    - Subscrição NGSI-LD em `PolicyRecommendation` com `status = aprovada`, uma por tenant.
    - Responder nas threads originais e postar em @natal e @parnamirim.
    - O bot só publica o texto aprovado pelo gestor (campo ainda inexistente, ver divergência 5).
-3. **`simulador/`:** roteiro da demo da BR-101 postando com as contas de cidadãos. Serve também aos outros grupos para testar desde a semana 2.
-4. **Integrar ao compose.** O Orion-LD do G1 já existe, então o `docker-compose.orion-dev.yml` só vale se o G1 não estiver de pé. Para os containers do G3 alcançarem o Orion (e o Orion chamar nosso webhook), entrar na rede externa `fala-g1` (`networks: fala-g1: {external: true}`) ou usar `host.docker.internal`. A rede `fala-g1` só existe com o G1 no ar.
+3. **`simulador/` — feito em 18/12/2026.** Posta `roteiro.json` com as contas de cidadãos, depois de disparar a crise no G2 (`--sem-g2` e `--rapido` são opcionais).
+4. **Compose integrado.** Ponte e simulador ficam em profiles porque a rede externa `fala-g1` só existe com o G1 no ar. O webhook deve seguir o mesmo modelo.
 
 ### Esboço do CitizenReport (válido no schema do G1, conferido em 15/12/2026)
 
-Obrigatórios do contrato + extras da turma/Open311. `service_request_id`, `requested_datetime`, `status`, `address_string`, `reporterPseudonym` e `refRoadSegment` são extras (decisão a confirmar com o G1). Por LGPD, nunca usar `email`, `first_name`, `last_name`, `phone`, `account_id`, `device_id` nem `media_url`.
+Obrigatórios do contrato + extras da turma/Open311. `service_request_id`, `requested_datetime`, `status`, `address_string`, `reporterPseudonym` e `refRoadSegment` são extras, aceitos pelo G1 em 17/12. Por LGPD, nunca usar `email`, `first_name`, `last_name`, `phone`, `account_id`, `device_id` nem `media_url`.
 
 ```json
 {
@@ -184,6 +181,5 @@ Obrigatórios do contrato + extras da turma/Open311. `service_request_id`, `requ
 
 - **G4/G1:** `PolicyRecommendation` com lista de municípios afetados e referência explícita aos `CitizenReport` de origem.
 - **G5/G1:** campo com o texto de resposta ao cidadão, aprovado pelo gestor, e confirmar o enum `emAnalise`/`aprovada`/`rejeitada`.
-- **G1:** pôr no `@context` os extras do `CitizenReport` que faltam (`refRoadSegment` já entrou), a regra de `location` para relatos sem local e padronizar `refMunicipality` → `municipality` no `RoadSegment` do seed.
-- ~~**G1:** contexto do seed e tenant das registrations~~ (resolvido em 16/12).
+- ~~**G1:** extras do `CitizenReport`, regra de `location`, `municipality` no seed, contexto do seed e registrations~~ (tudo resolvido até 17/12).
 - Detalhe completo em `docs/pedidos-g1.md`.

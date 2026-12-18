@@ -125,7 +125,38 @@ services:
       - ./data/parnamirim-system:/mastodon/public/system
       - ./certs/bundle.crt:/etc/ssl/certs/ca-certificates.crt:ro
 
+  # ---------- integração com o Orion-LD (precisa do g1-core no ar) ----------
+  # Ficam em profiles porque a rede fala-g1 só existe depois que o G1 sobe:
+  #   docker compose --profile ponte up -d --build
+  ponte:
+    profiles: [ponte]
+    build: ./ponte
+    restart: unless-stopped
+    env_file: &tokens
+      - path: credenciais/tokens.env   # criado pelo 03-bootstrap.sh
+        required: false
+    environment: &ca
+      REQUESTS_CA_BUNDLE: /certs/ca.crt
+    volumes:
+      - ./certs/ca.crt:/certs/ca.crt:ro
+      - ./data/ponte:/dados            # SQLite privado: salt e vínculo relato-post
+    networks: [fala, fala-g1]
+
+  simulador:
+    profiles: [demo]
+    build: ./ponte                     # mesma imagem: Python + requests
+    entrypoint: [python, /simulador/simulador.py]
+    command: []
+    env_file: *tokens
+    environment: *ca
+    volumes:
+      - ./certs/ca.crt:/certs/ca.crt:ro
+      - ./simulador:/simulador:ro
+    networks: [fala, fala-g1]
+
 networks:
+  fala-g1:
+    external: true
   fala:
     ipam:
       config:

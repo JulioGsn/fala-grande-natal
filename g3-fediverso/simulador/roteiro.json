@@ -1,0 +1,9 @@
+[
+  {"cidade": "parnamirim", "conta": "ana", "espera": 2, "texto": "Acidente feio na BR-101 perto da divisa com Natal, tudo parado #transito"},
+  {"cidade": "natal", "conta": "maria", "espera": 4, "texto": "Engarrafamento enorme na BR-101 chegando em Natal, ninguém anda #trânsito"},
+  {"cidade": "parnamirim", "conta": "pedro", "espera": 3, "texto": "Ônibus parado há 40 min na BR-101 sentido Natal. Vou perder a consulta! #onibus"},
+  {"cidade": "natal", "conta": "joao", "espera": 3, "texto": "@natal tem previsão de liberar a BR-101? Estou preso em Neópolis desde as 7h"},
+  {"cidade": "parnamirim", "conta": "ana", "espera": 3, "texto": "@parnamirim@parnamirim.fala.test o desvio por Nova Parnamirim também travou #transito"},
+  {"cidade": "natal", "conta": "maria", "espera": 2, "texto": "Faltou médico hoje cedo na UPA de Potengi #saude"},
+  {"cidade": "natal", "conta": "joao", "espera": 2, "texto": "Semáforo apagado no cruzamento, cuidado pessoal #transito"}
+]

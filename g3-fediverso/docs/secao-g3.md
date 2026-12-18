@@ -14,16 +14,16 @@ A federação exige TLS. Está resolvido no próprio docker compose: um Caddy co
 
 ## Ingestão: cuidados
 
-- **Escutar cada instância localmente** (stream de hashtag com local=True, um token por instância), para não receber o mesmo post duas vezes por causa da federação.
-- **Fallback por polling** com since_id em /api/v1/timelines/tag/:tag, para quando o websocket cair.
-- **Idempotência:** ID urn:ngsi-ld:CitizenReport:<sha256(uri do status)> e upsert em lote.
+- **Ler cada instância localmente** (hashtags com local=true, um token por instância), para não receber o mesmo post duas vezes por causa da federação.
+- **Polling** a cada 5 s com min_id. O cursor só avança depois de gravar no Orion, então uma queda não perde posts.
+- **Idempotência:** ID urn:ngsi-ld:CitizenReport:\<HMAC da URI do post com salt privado\>. Um hash simples permitiria ligar o relato ao post, que é público.
 - **Geolocalização:** o município sai da instância ou da hashtag; o local, de um gazetteer de bairros e vias, casando nomes como "BR-101" com o RoadSegment do G1 (refRoadSegment).
 - **Categorização inicial** por hashtag e palavras-chave (#transito/#trânsito, #onibus, #saude, #seguranca), com e sem acento, gerando o `theme` do contrato (#onibus vira `transporte`). Classificação com LLM é tarefa do G4.
 - **LGPD:** autor só como hash com salt; coordenadas com 3 casas decimais (cerca de 100 m); sem handle nem menções a pessoas no texto; o vínculo entre relato e post original fica num SQLite privado do bot, fora do Orion.
 
 ## Contrato do CitizenReport
 
-O G1 publicou o schema em `contrato/schemas/CitizenReport.schema.json`. Os campos obrigatórios são `theme`, `municipality`, `location`, `channel` e `description`. O schema se descreve como "base Open311", mas não usa nomes do Open311; como aceita campos extras, o G3 acrescenta alguns do Open311 como opcionais (proposta, a confirmar com o G1).
+O G1 publicou o schema em `contrato/schemas/CitizenReport.schema.json`. Os campos obrigatórios são `theme`, `municipality`, `location`, `channel` e `description`. O schema se descreve como "base Open311", mas não usa nomes do Open311; como aceita campos extras, o G3 acrescenta alguns do Open311 como opcionais (aceitos pelo G1 em 17/12).
 
 ```json
 {
@@ -47,7 +47,7 @@ O G1 publicou o schema em `contrato/schemas/CitizenReport.schema.json`. Os campo
 - **Extras do G3:** `service_request_id`, `requested_datetime`, `status`, `address_string` (campos do Open311), `reporterPseudonym` e `refRoadSegment`. Na devolutiva, o relato passa a `closed`.
 - **IDs do G1** usam maiúscula: `Municipality:Natal`, `Parnamirim`, `SaoGoncalo`, `Macaiba`, `Extremoz`. O `RoadSegment` existente é um BR101 por município.
 - **Onde gravar:** Natal em `localhost:1026` com tenant `natal`; os demais municípios em `localhost:1027`, cada um com o seu tenant (header `NGSILD-Tenant`).
-- **Relato sem local reconhecido:** como `location` é obrigatória, propomos usar o centroide do município.
+- **Relato sem local reconhecido:** como `location` é obrigatória, usamos o centroide do município, sem address_string nem refRoadSegment.
 - **LGPD:** não usamos `email`, `first_name`, `last_name`, `phone`, `account_id`, `device_id` nem `media_url`.
 
 Acordos que decidem se a devolutiva funciona (pedidos ao G1 neste Docs):
@@ -59,8 +59,8 @@ Acordos que decidem se a devolutiva funciona (pedidos ao G1 neste Docs):
 
 | Semana | G3 |
 | :- | :- |
-| 1 | Duas instâncias Mastodon federadas com @natal e @parnamirim (feito) e proposta do CitizenReport entregue ao G1 no Docs (feito; aguardando o G1 incluir os extras no contrato) |
-| 2 | Bot de ingestão publicando no Orion e simulador de cidadãos com o roteiro da BR-101 |
+| 1 | Duas instâncias Mastodon federadas com @natal e @parnamirim (feito) e proposta do CitizenReport entregue ao G1 no Docs (feito; extras incluídos no contrato em 17/12) |
+| 2 | Bot de ingestão publicando no Orion e simulador de cidadãos com o roteiro da BR-101 (feito em 18/12) |
 | 3 | Subscrição NGSI-LD, webhook de devolutiva e respostas nas threads |
 | 4 | Ensaio da demo ponta a ponta e as outras três cidades, se der tempo |
 
@@ -78,12 +78,12 @@ O simulador tira a dependência de gente digitando ao vivo na apresentação e s
 - [x] Subir o g1-core e testar: consulta com o `@context` da turma, consulta federada por tenant e gravação de um CitizenReport de teste (16/12)
 
 ### Semana 2: ingestão
-- [ ] Conectar a ponte ao Orion-LD do G1 (tenant por município, `@context` `http://g1-context/context.jsonld`)
-- [ ] Bot ActivityPub → NGSI-LD publicando CitizenReport
-- [ ] Geolocalização (gazetteer de bairros e vias, refRoadSegment)
-- [ ] Categorização inicial por hashtag e palavras-chave
-- [ ] LGPD: pseudônimo com salt, coordenadas reduzidas, texto sem menções, SQLite privado
-- [ ] Simulador de cidadãos com o roteiro da BR-101
+- [x] Conectar a ponte ao Orion-LD do G1 (tenant por município, `@context` `http://g1-context/context.jsonld`)
+- [x] Bot ActivityPub → NGSI-LD publicando CitizenReport
+- [x] Geolocalização (gazetteer de bairros e vias, refRoadSegment)
+- [x] Categorização inicial por hashtag e palavras-chave
+- [x] LGPD: pseudônimo com salt, coordenadas reduzidas, texto sem menções, SQLite privado
+- [x] Simulador de cidadãos com o roteiro da BR-101
 
 ### Semana 3: devolutiva
 - [ ] Subscrição NGSI-LD em PolicyRecommendation aprovada, uma por tenant
@@ -91,6 +91,6 @@ O simulador tira a dependência de gente digitando ao vivo na apresentação e s
 
 ### Semana 4: demo
 - [ ] docker compose up subindo tudo, inclusive na primeira execução
-- [ ] README do grupo cobrindo o bot e o simulador
+- [x] README do grupo cobrindo o bot e o simulador
 - [ ] Ensaio da demo ponta a ponta
 - [ ] São Gonçalo, Macaíba e Extremoz como contas @cidade (se der tempo)
