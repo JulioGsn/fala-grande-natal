@@ -487,11 +487,11 @@ Esperado: a contagem aumenta.
 
 **Files:** nenhum. Quem cria o Codespace é o usuário.
 
-- [ ] **Step 1 (usuário):** GitHub → Code → Codespaces → `...` → *New with options* → Dev container configuration `G1 · Core FIWARE (Codespace central)` → 4-core. Esperar o terminal mostrar o `docker compose up` terminando.
-- [ ] **Step 2 (usuário):** no terminal do Codespace: `cd g1-core && ./scripts/codespace-sessao.sh`. Colar a saída aqui.
+- [x] **Step 1 (usuário):** GitHub → Code → Codespaces → `...` → *New with options* → Dev container configuration `G1 · Core FIWARE (Codespace central)` → 4-core. Esperar o terminal mostrar o `docker compose up` terminando.
+- [x] **Step 2 (usuário):** no terminal do Codespace: `cd g1-core && ./scripts/codespace-sessao.sh`. Colar a saída aqui.
   - Se o CrateDB não ficar `healthy` (`docker compose ps`), colar `docker compose logs crate-db | tail -30` (suspeita: `vm.max_map_count`; o `discovery.type=single-node` deve evitar o bootstrap check).
   - Se o `gh` falhar na visibilidade, seguir o aviso (aba PORTS → Public) e seguir.
-- [ ] **Step 3 (agente, da máquina local, como "outro grupo"):**
+- [x] **Step 3 (agente, da máquina local, como "outro grupo"):**
 
 ```bash
 ORION=https://<codespace>-1026.app.github.dev; METRO=https://<codespace>-1027.app.github.dev
@@ -505,5 +505,13 @@ curl -s "https://<codespace>-8008.app.github.dev/context.jsonld" | head -c 200  
 curl -s -X DELETE "$METRO/ngsi-ld/v1/entities/urn:ngsi-ld:Alert:Parnamirim:teste-codespace" -H 'NGSILD-Tenant: parnamirim' -o /dev/null -w '%{http_code}\n'   # 204
 ```
 
-- [ ] **Step 4 (agente):** G2 local apontando para o Codespace, sem alterar o repositório: copiar `g2-transito/config/brokers.yaml` para `/tmp/brokers-codespace.yaml` trocando os `broker_url`, rodar o container do G2 com esse arquivo montado (`docker run` da imagem do G2 com `-v /tmp/brokers-codespace.yaml:/app/config/brokers.yaml:ro`, sem a rede `fala-g1`) e conferir `204` no log e entidades `Vehicle` na URL pública. Parar o container de teste ao fim.
-- [ ] **Step 5:** registrar resultados no fim deste plano; o usuário para o Codespace.
+- [x] **Step 4 (agente):** G2 local apontando para o Codespace, sem alterar o repositório: copiar `g2-transito/config/brokers.yaml` para `/tmp/brokers-codespace.yaml` trocando os `broker_url`, rodar o container do G2 com esse arquivo montado (`docker run` da imagem do G2 com `-v /tmp/brokers-codespace.yaml:/app/config/brokers.yaml:ro`, sem a rede `fala-g1`) e conferir `204` no log e entidades `Vehicle` na URL pública. Parar o container de teste ao fim.
+- [x] **Step 5:** registrar resultados no fim deste plano; o usuário para o Codespace.
+
+## Resultado do aceite no Codespace (18/12/2026)
+
+- Primeira criação caiu em modo de recuperação: a feature `docker-in-docker` quebrou no `apt-get` porque o repositório do Yarn da imagem base está com a chave GPG vencida (`NO_PUBKEY 62D54FD4003F6525`). Corrigido com `.devcontainer/g1-core/Dockerfile`, que remove esse repositório (commit `df1647f`), e *Rebuild Container*.
+- Primeiro `codespace-sessao.sh` falhou só em `Keycloak HTTP 000`: o Keycloak ainda não respondia no primeiro boot. O script passou a esperar o Keycloak antes do `verify.sh`. Na segunda execução: `VERIFY_OK`, portas 1026, 1027 e 8008 públicas pelo `gh`, sem aviso.
+- De fora, pelas URLs públicas: `/version` 200 nos dois brokers; contrato servido na 8008; `Municipality` Natal no tenant `natal`; federação (`Municipality` Parnamirim pelo broker Natal); upsert de `Alert` 201, GET ok, DELETE 204, GET depois 404.
+- G2 local (imagem `g2-transito-g2-transito`, `brokers.yaml` temporário em `/tmp`, sem a rede `fala-g1`): upserts `204` nos dois brokers a cada 5 s; `Vehicle` visível no tenant `natal` pela URL pública. Container de teste parado.
+

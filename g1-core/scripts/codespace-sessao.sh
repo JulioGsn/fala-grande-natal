@@ -58,6 +58,13 @@ done
 echo "== Subscriptions do QuantumLeap"
 ./scripts/reativar-subscriptions.sh
 
+# O Keycloak é o último a responder, sobretudo no primeiro boot do Codespace.
+echo "== Esperando o Keycloak"
+for _ in $(seq 1 36); do
+  curl -s -o /dev/null --max-time 5 localhost:8080 && break
+  sleep 5
+done
+
 echo "== verify.sh"
 ./scripts/verify.sh
 
