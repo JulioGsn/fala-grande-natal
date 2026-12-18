@@ -17,6 +17,7 @@ CONTEXT = os.environ.get(
 ORION_NATAL = os.environ.get("ORION_NATAL", "http://orion-natal:1026").rstrip("/")
 ORION_METRO = os.environ.get("ORION_METRO", "http://orion-metro:1026").rstrip("/")
 QUANTUMLEAP = os.environ.get("QUANTUMLEAP", "http://quantumleap:8668").rstrip("/")
+CRATE = os.environ.get("CRATE_URL", "http://crate-db:4200").rstrip("/")
 
 TENANTS: dict[str, dict[str, Any]] = {
     "natal": {
@@ -269,6 +270,8 @@ def main() -> int:
     wait_http(f"{ORION_NATAL}/version")
     wait_http(f"{ORION_METRO}/version")
     wait_http(f"{QUANTUMLEAP}/version")
+    # QuantumLeap responde /version mesmo sem CrateDB; sem ele as notificações falham e o Orion pausa a subscription.
+    wait_http(f"{CRATE}/")
     wait_http(CONTEXT)
 
     for tenant, meta in TENANTS.items():

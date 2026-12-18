@@ -72,6 +72,8 @@ Schemas das extensões: [`contrato/schemas/`](contrato/schemas/).
 
 Portas, containers, tenants, Keycloak e QuantumLeap: [`g1-core/README.md`](g1-core/README.md).
 
+Sessões de integração pelo Codespace do G1: [`g1-core/docs/conectar-via-codespace.md`](g1-core/docs/conectar-via-codespace.md).
+
 ```bash
 cd g1-core
 docker compose up -d --build

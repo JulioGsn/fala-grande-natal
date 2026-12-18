@@ -90,6 +90,17 @@ ok "subscription QL cobre Vehicle"
 echo "$sub" | grep -Eq 'CitizenReport|fala-grande-natal.br/CitizenReport' || fail "subscription QL sem CitizenReport"
 ok "subscription QL cobre CitizenReport"
 
+# O Orion pausa a subscription quando o QuantumLeap falha (ex.: CrateDB fora) e não retoma sozinho.
+for entry in "natal $NATAL" "parnamirim $METRO" "saogoncalo $METRO" "macaiba $METRO" "extremoz $METRO"; do
+  read -r tenant base <<<"$entry"
+  subs=$(curl -sf -H "NGSILD-Tenant: $tenant" "$base/ngsi-ld/v1/subscriptions?limit=1000") || fail "listar subscriptions $tenant"
+  grep -q 'urn:ngsi-ld:Subscription:QL:' <<<"$subs" || fail "subscription QL ausente em $tenant"
+  # Só as do G1: outros grupos criam subscriptions próprias no core compartilhado.
+  parada=$(echo "$subs" | python3 -c 'import json,sys;print(" ".join(s["id"] for s in json.load(sys.stdin) if s["id"].startswith("urn:ngsi-ld:Subscription:QL:") and s.get("status")!="active"))')
+  [ -z "$parada" ] || fail "subscription QL não ativa em $tenant ($parada). Rode ./scripts/reativar-subscriptions.sh"
+done
+ok "subscriptions QL ativas nos 5 tenants"
+
 sleep 3
 
 ql_ok=0

@@ -169,12 +169,15 @@ services:
         condition: service_healthy
       quantumleap:
         condition: service_healthy
+      crate-db:
+        condition: service_healthy
       g1-context:
         condition: service_healthy
     environment:
       ORION_NATAL: http://orion-natal:1026
       ORION_METRO: http://orion-metro:1026
       QUANTUMLEAP: http://quantumleap:8668
+      CRATE_URL: http://crate-db:4200
       NGSILD_CONTEXT_URL: http://g1-context/context.jsonld
     restart: "no"
     networks:
