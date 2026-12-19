@@ -73,6 +73,15 @@ class Devolutiva(unittest.TestCase):
             self.destinos(rec(evidencias=[R1, R2])), ["conta:natal", "conta:parnamirim", R1, R2]
         )
 
+    def test_municipios_afetados_recebem_o_post_oficial(self):
+        r = rec(cidade="SaoGoncalo")
+        r["affectedMunicipalities"] = {
+            "object": [f"urn:ngsi-ld:Municipality:{m}" for m in ("SaoGoncalo", "Natal", "Parnamirim", "X")]
+        }
+        self.assertEqual(self.destinos(r), ["conta:natal", "conta:parnamirim"])
+        r["affectedMunicipalities"] = {"object": "urn:ngsi-ld:Municipality:Natal"}
+        self.assertEqual(self.destinos(r), ["conta:natal"])
+
     def test_municipio_sem_instancia_usa_a_do_relato(self):
         self.assertEqual(self.destinos(rec(cidade="Macaiba", evidencias=[R3])), ["conta:parnamirim", R3])
         self.assertEqual(self.destinos(rec(cidade="Macaiba")), [])

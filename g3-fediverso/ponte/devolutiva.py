@@ -54,6 +54,12 @@ def relatos_citados(rec):
     return list(dict.fromkeys(i for i in ids if str(i).startswith("urn:ngsi-ld:CitizenReport:")))
 
 
+def tenant_do(urn):
+    """urn:ngsi-ld:Municipality:SaoGoncalo -> saogoncalo; None se for desconhecido."""
+    slug = str(urn).rsplit(":", 1)[-1]
+    return next((t for t, m in MUNICIPIOS.items() if m["slug"] == slug), None)
+
+
 def planejar(banco, rec):
     """Posts que a recomendação gera: um por conta oficial envolvida e um por relato.
 
@@ -62,11 +68,14 @@ def planejar(banco, rec):
     resposta = str(rec.get("citizenResponse", {}).get("value") or "").strip()
     if rec.get("status", {}).get("value") != "aprovada" or not resposta:
         return []
-    slug = rec["municipality"]["object"].rsplit(":", 1)[-1]
-    tenant = next((t for t, m in MUNICIPIOS.items() if m["slug"] == slug), None)
+    tenant = tenant_do(rec["municipality"]["object"])
     if tenant is None:
-        log.error("%s: município desconhecido %s", rec["id"], slug)
+        log.error("%s: município desconhecido %s", rec["id"], rec["municipality"]["object"])
         return []
+    # affectedMunicipalities é opcional (proposta do G3, já usada pelo G5)
+    afetados = {
+        tenant_do(urn) for urn in em_lista(rec.get("affectedMunicipalities", {}).get("object"))
+    }
 
     origem = []
     for entidade in relatos_citados(rec):
@@ -78,7 +87,7 @@ def planejar(banco, rec):
             origem.append(linha)
 
     # Município sem instância própria (ex.: Macaíba) responde por onde o relato chegou.
-    contas = {tenant, *(o[1] for o in origem)} & set(ponte.INSTANCIAS)
+    contas = {tenant, *afetados, *(o[1] for o in origem)} & set(ponte.INSTANCIAS)
     contas = contas or {o[2] for o in origem}
     if not contas:
         log.warning("%s: nenhuma conta oficial para publicar (%s)", rec["id"], tenant)
