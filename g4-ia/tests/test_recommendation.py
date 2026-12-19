@@ -1,10 +1,12 @@
+import json
 import unittest
 from datetime import datetime, timezone
 from unittest.mock import patch
+from urllib.error import HTTPError, URLError
 
 import recommendation
 from correlation import Candidate
-from recommendation import build_entity, recommendation_id
+from recommendation import GROQ_MODEL, build_entity, recommendation_id, write_summary
 
 
 AGORA = datetime(2026, 12, 19, 16, 44, tzinfo=timezone.utc)
@@ -99,6 +101,88 @@ class EntidadeTests(unittest.TestCase):
         self.assertNotIn("llmModel", sem)
         com = build_entity(candidato(), "texto", now=AGORA, model="openai/gpt-oss-120b")
         self.assertEqual(com["llmModel"]["value"], "openai/gpt-oss-120b")
+
+
+class RespostaGroq:
+    def __init__(self, conteudo):
+        self._conteudo = conteudo
+
+    def read(self, *_):
+        return json.dumps(
+            {"choices": [{"message": {"content": self._conteudo}}]}
+        ).encode("utf-8")
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *_):
+        return False
+
+
+class TextoTests(unittest.TestCase):
+    def setUp(self):
+        self.candidato = candidato(
+            evidence=[
+                "Alerta de trafficJam na BR-101, severidade high (urn:a)",
+                "Velocidade média de 13.1 km/h no trecho Parnamirim, via congestionada (urn:f)",
+                "5 relatos de cidadãos sobre BR-101 em Natal e Parnamirim",
+            ]
+        )
+
+    def _groq(self, resultado):
+        def fake(request, timeout=None):
+            if isinstance(resultado, Exception):
+                raise resultado
+            return RespostaGroq(resultado)
+        return patch.object(recommendation, "urlopen", fake)
+
+    def test_usa_o_texto_do_groq_quando_responde(self):
+        with self._groq("proposta gerada"), self.assertLogs("g4-ia", level="INFO"):
+            texto, modelo = write_summary(self.candidato, "chave")
+        self.assertEqual(texto, "proposta gerada")
+        self.assertEqual(modelo, GROQ_MODEL)
+
+    def test_cai_no_fallback_sem_chave(self):
+        texto, modelo = write_summary(self.candidato, None)
+        self.assertIsNone(modelo)
+        self.assertIn("BR-101", texto)
+
+    def test_cai_no_fallback_quando_o_groq_falha(self):
+        erro = HTTPError("http://groq", 429, "Too Many Requests", {}, None)
+        with self._groq(erro), self.assertLogs("g4-ia", level="INFO"):
+            texto, modelo = write_summary(self.candidato, "chave")
+        self.assertIsNone(modelo)
+        self.assertTrue(texto.strip())
+
+    def test_cai_no_fallback_quando_a_rede_falha(self):
+        with self._groq(URLError("sem rede")), self.assertLogs("g4-ia", level="INFO"):
+            texto, modelo = write_summary(self.candidato, "chave")
+        self.assertIsNone(modelo)
+        self.assertIn("BR-101", texto)
+
+    def test_cai_no_fallback_quando_o_groq_devolve_vazio(self):
+        with self._groq("   "), self.assertLogs("g4-ia", level="INFO"):
+            texto, modelo = write_summary(self.candidato, "chave")
+        self.assertIsNone(modelo)
+        self.assertTrue(texto.strip())
+
+    def test_fallback_cita_as_evidencias(self):
+        texto, _ = write_summary(self.candidato, None)
+        self.assertIn("5 relatos de cidadãos", texto)
+
+    def test_registra_o_prompt_no_log(self):
+        with self._groq("proposta"), self.assertLogs("g4-ia", level="INFO") as registro:
+            write_summary(self.candidato, "chave")
+        juntado = "\n".join(registro.output).lower()
+        self.assertIn("prompt", juntado)
+        self.assertIn(GROQ_MODEL.lower(), juntado)
+
+    def test_entidade_com_fallback_tem_summary_nao_vazio(self):
+        """O schema exige summary com minLength 1 mesmo sem o Groq."""
+        texto, modelo = write_summary(self.candidato, None)
+        entidade = build_entity(self.candidato, texto, now=AGORA, model=modelo)
+        self.assertTrue(entidade["summary"]["value"].strip())
+        self.assertNotIn("llmModel", entidade)
 
 
 if __name__ == "__main__":
