@@ -4,6 +4,7 @@ Uso (em g3-fediverso/):
   docker compose --profile demo run --rm simulador            # alerta do G2 + posts
   docker compose --profile demo run --rm simulador --sem-g2   # só os posts
   docker compose --profile demo run --rm simulador --rapido   # sem pausas
+  docker compose --profile demo run --rm simulador --sem-g2 --roteiro roteiro-municipios.json
 """
 
 import argparse
@@ -41,6 +42,7 @@ def main():
     opcoes = argparse.ArgumentParser(description="Simulador de cidadãos do G3")
     opcoes.add_argument("--sem-g2", action="store_true", help="não dispara o cenário do G2")
     opcoes.add_argument("--rapido", action="store_true", help="posta sem pausas")
+    opcoes.add_argument("--roteiro", default="roteiro.json", help="arquivo de posts em simulador/")
     args = opcoes.parse_args()
 
     if not args.sem_g2:
@@ -48,7 +50,7 @@ def main():
             disparar_crise()
         except requests.RequestException as erro:
             sys.exit(f"G2 não respondeu ({erro}). Suba o g2-transito ou use --sem-g2.")
-    for item in json.loads((Path(__file__).parent / "roteiro.json").read_text("utf-8")):
+    for item in json.loads((Path(__file__).parent / args.roteiro).read_text("utf-8")):
         if not args.rapido:
             time.sleep(item["espera"])
         postar(item)
