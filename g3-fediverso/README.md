@@ -88,6 +88,23 @@ docker compose --profile demo run --rm simulador --sem-g2 --roteiro roteiro-muni
 
 O Orion de lá é público e compartilhado: use só os posts do simulador.
 
+## Devolutiva ao cidadão
+
+Quando o gestor aprova uma `PolicyRecommendation` no cockpit do G5, a devolutiva publica o
+`citizenResponse` na conta oficial do município e responde aos posts dos relatos citados em
+`evidence`. Sem `citizenResponse`, nada é publicado. Cada relato respondido passa a `closed`.
+
+```bash
+# Ensaio (padrão): mostra o que sairia, sem postar
+docker compose --profile devolutiva run --rm devolutiva
+# Publica uma recomendação específica
+docker compose --profile devolutiva run --rm devolutiva --id <urn> --publicar
+# Contínua: publica só o que for aprovado depois da primeira execução
+docker compose --profile devolutiva run -d --name g3-devolutiva devolutiva --publicar
+```
+
+Com o Orion do Codespace do G1, passe `-e ORION_NATAL=...` e `-e ORION_METRO=...`, como na ponte.
+
 Para rodar tudo num Codespace (experimental), veja [`docs/codespaces.md`](docs/codespaces.md).
 
 ## Teste rápido de federação
@@ -119,8 +136,5 @@ curl -sk --resolve parnamirim.fala.test:443:127.0.0.1 \
 
 ## Próximos passos do G3
 
-1. `ponte/` — bot Python (Mastodon.py): `stream_hashtag(local=True)` por instância →
-   upsert de `CitizenReport` no Orion-LD.
-2. Webhook de devolutiva: subscrição NGSI-LD em `PolicyRecommendation` (status aprovado)
-   → resposta nas threads e post em `@natal`/`@parnamirim`.
-3. `simulador/` — roteiro da demo da BR-101 postando com as contas de cidadãos.
+1. Publicar a primeira devolutiva de verdade, com o Orion do G1 no ar.
+2. Ensaio geral com o G4: ele precisa listar em `evidence` os ids dos `CitizenReport` usados.

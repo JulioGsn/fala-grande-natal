@@ -143,6 +143,19 @@ services:
       - ./data/ponte:/dados            # SQLite privado: salt e vínculo relato-post
     networks: [fala, fala-g1]
 
+  # Respostas aprovadas pelo gestor. Sem argumentos só ensaia; para postar, passe --publicar.
+  devolutiva:
+    profiles: [devolutiva]
+    build: ./ponte                     # mesma imagem e mesmo SQLite da ponte
+    entrypoint: [python, devolutiva.py]
+    command: []
+    env_file: *tokens
+    environment: *ca
+    volumes:
+      - ./certs/bundle.crt:/certs/bundle.crt:ro
+      - ./data/ponte:/dados
+    networks: [fala, fala-g1]
+
   simulador:
     profiles: [demo]
     build: ./ponte                     # mesma imagem: Python + requests
