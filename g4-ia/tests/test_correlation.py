@@ -196,6 +196,40 @@ class CorrelacaoTests(unittest.TestCase):
             flow["averageVehicleSpeed"] = prop(60.0)
         self.assertEqual(correlate(entidades, now=AGORA), [])
 
+    def test_alerta_de_outra_categoria_nao_gera_recomendacao_de_transito(self):
+        entidades = cenario_br101()
+        for alert in entidades["Alert"]:
+            alert["category"] = prop("health")
+            alert["subCategory"] = prop("flooding")
+        self.assertEqual(correlate(entidades, now=AGORA), [])
+
+    def test_alerta_sem_categoria_ainda_vale(self):
+        entidades = cenario_br101()
+        for alert in entidades["Alert"]:
+            del alert["category"]
+        self.assertEqual(len(correlate(entidades, now=AGORA)), 1)
+
+    def test_municipality_cai_para_o_do_fluxo_quando_o_alerta_nao_tem(self):
+        entidades = cenario_br101()
+        for alert in entidades["Alert"]:
+            del alert["municipality"]
+        candidato = correlate(entidades, now=AGORA)[0]
+        self.assertIsNotNone(candidato.municipality)
+        self.assertTrue(candidato.municipality.startswith("urn:ngsi-ld:Municipality:"))
+
+    def test_evidencia_nao_afirma_congestionamento_quando_a_entidade_nega(self):
+        """O fluxo entrou só pelo limiar de velocidade; dizer 'congestionada' seria inventar."""
+        entidades = cenario_br101()
+        for flow in entidades["TrafficFlowObserved"][:2]:
+            flow["congested"] = prop(False)
+            flow["averageVehicleSpeed"] = prop(15.0)
+        evidencias = correlate(entidades, now=AGORA)[0].evidence
+        velocidade = [e for e in evidencias if "15.0 km/h" in e]
+        self.assertTrue(velocidade)
+        for linha in velocidade:
+            self.assertNotIn("via congestionada", linha)
+            self.assertIn("abaixo do limiar", linha)
+
     def test_evidencias_no_formato_combinado(self):
         evidencias = correlate(self.entidades, now=AGORA)[0].evidence
         self.assertIn(

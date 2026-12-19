@@ -79,7 +79,14 @@ def _severity_rank(alert):
     return SEVERITY_ORDER.get(severity, len(SEVERITY_ORDER))
 
 
-def _build_evidence(corridor, alerts, flows, reports):
+def _join_names(names):
+    """'A', 'A e B', 'A, B e C' — sem 'e' repetido."""
+    if len(names) <= 1:
+        return "".join(names)
+    return f"{', '.join(names[:-1])} e {names[-1]}"
+
+
+def _build_evidence(corridor, alerts, flows, reports, speed_threshold):
     evidence = []
     for alert in alerts:
         evidence.append(
@@ -87,18 +94,23 @@ def _build_evidence(corridor, alerts, flows, reports):
             f"severidade {attribute(alert, 'severity')} ({alert['id']})"
         )
     for flow in flows:
+        # a entidade diz o que diz: só afirmamos congestionamento quando ela afirma
+        if attribute(flow, "congested") is True:
+            motivo = "via congestionada"
+        else:
+            motivo = f"abaixo do limiar de {speed_threshold} km/h"
         evidence.append(
             f"Velocidade média de {attribute(flow, 'averageVehicleSpeed')} km/h "
-            f"no trecho {attribute(flow, 'name')}, via congestionada ({flow['id']})"
+            f"no trecho {attribute(flow, 'name')}, {motivo} ({flow['id']})"
         )
     if reports:
         nomes = sorted({
-            municipality_name(attribute(report, "municipality", "object"))
-            for report in reports
+            nome for report in reports
+            if (nome := municipality_name(attribute(report, "municipality", "object")))
         })
         evidence.append(
             f"{len(reports)} relatos de cidadãos sobre {corridor} em "
-            f"{' e '.join(nomes)}"
+            f"{_join_names(nomes)}"
         )
     return evidence
 
@@ -108,7 +120,10 @@ def correlate(entities, *, now, window_minutes=30, speed_threshold=20.0,
     """Agrupa por corredor viário e devolve os candidatos a recomendação."""
     alerts = [
         alert for alert in entities.get("Alert", [])
-        if attribute(alert, "corridor") and _within(alert, now, window_minutes)
+        if attribute(alert, "corridor")
+        # o contrato pede alerta de trânsito; sem categoria declarada, aceitamos
+        and attribute(alert, "category") in (None, "traffic")
+        and _within(alert, now, window_minutes)
     ]
     flows = [
         flow for flow in entities.get("TrafficFlowObserved", [])
@@ -153,15 +168,25 @@ def correlate(entities, *, now, window_minutes=30, speed_threshold=20.0,
                 municipalities.add(municipality)
 
         leader = min(corridor_alerts, key=lambda a: (_severity_rank(a), a["id"]))
+        # sem município no alerta líder a entidade sairia inválida pelo schema:
+        # caímos para os municípios já reunidos a partir dos fluxos e relatos
+        leading_municipality = (
+            attribute(leader, "municipality", "object")
+            or (sorted(municipalities)[0] if municipalities else None)
+        )
+        if not leading_municipality:
+            continue
+
         candidates.append(Candidate(
             corridor=corridor,
-            municipality=attribute(leader, "municipality", "object"),
+            municipality=leading_municipality,
             municipalities=sorted(municipalities),
             alerts=corridor_alerts,
             flows=corridor_flows,
             reports=corridor_reports,
             evidence=_build_evidence(
-                corridor, corridor_alerts, corridor_flows, corridor_reports
+                corridor, corridor_alerts, corridor_flows, corridor_reports,
+                speed_threshold,
             ),
             scope_value="inter" if len(municipalities) > 1 else "intra",
         ))

@@ -34,6 +34,7 @@ class OrionTestCase(unittest.TestCase):
         tenant = request.get_header("Ngsild-tenant")
         self.urls_pedidas.append(request.full_url)
         self.metodos.append((request.get_method(), request.full_url))
+        self.ultimo_corpo = request.data or b"{}"
 
         if tenant in self.tenants_fora_do_ar:
             raise URLError("broker fora do ar")
@@ -83,6 +84,27 @@ class UpsertTests(OrionTestCase):
             )
         self.assertEqual(status, 201)
         self.assertEqual([m for m, _ in self.metodos], ["POST"])
+
+    def test_patch_nao_reescreve_atributos_de_outro_grupo(self):
+        """Reescrever status desfaria a aprovação que o gestor deu pelo G5."""
+        self.status_do_post = 409
+        self.corpos = []
+        with self._patch():
+            orion.upsert_entity(
+                "http://b", "natal",
+                {"id": "urn:x", "type": "T",
+                 "status": {"type": "Property", "value": "emAnalise"},
+                 "summary": {"type": "Property", "value": "texto"}},
+                patch_exclude=("status",),
+            )
+        corpo = json.loads(self.ultimo_corpo)
+        self.assertNotIn("status", corpo)
+        self.assertIn("summary", corpo)
+
+    def test_upsert_recusa_status_http_inesperado(self):
+        self.status_do_post = 200
+        with self._patch(), self.assertRaises(ValueError):
+            orion.upsert_entity("http://b", "natal", {"id": "urn:x", "type": "T"})
 
     def test_upsert_faz_patch_quando_ja_existe(self):
         self.status_do_post = 409

@@ -21,6 +21,10 @@ from recommendation import build_entity, write_summary
 DB_PATH = Path(os.environ.get("G4_DB_PATH", Path(__file__).with_name("entities.sqlite")))
 GROQ_MODEL = "openai/gpt-oss-120b"
 CORRELATION_TYPES = ("Alert", "TrafficFlowObserved", "CitizenReport")
+# o contrato dá o status da recomendação ao G5: nunca reescrever numa republicação
+G5_OWNED_ATTRIBUTES = (
+    "status", "citizenResponse", "reviewedBy", "reviewedAt", "rejectionReason",
+)
 CITIZEN_REPORT_TYPES = ("CitizenReport", "https://uri.fala-grande-natal.br/CitizenReport")
 LOGGER = logging.getLogger("g4-ia")
 CREATE_TABLE = """
@@ -248,7 +252,7 @@ def publish_recommendations(broker_uri, tenants, groq_api_key, *, now=None,
             candidate, summary, now=now, window_minutes=window, model=model
         )
         tenant, target_uri = tenant_of(candidate.municipality, tenants)
-        upsert_entity(target_uri, tenant, entity)
+        upsert_entity(target_uri, tenant, entity, patch_exclude=G5_OWNED_ATTRIBUTES)
         published.append(entity["id"])
     return {"candidatos": len(candidates), "publicadas": published}
 

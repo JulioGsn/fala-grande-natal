@@ -77,8 +77,13 @@ def collect(broker_uri, tenants, types):
     return collected
 
 
-def upsert_entity(broker_uri, tenant, entity):
-    """Cria a entidade; se já existe, atualiza os atributos. Devolve o status HTTP."""
+def upsert_entity(broker_uri, tenant, entity, patch_exclude=()):
+    """Cria a entidade; se já existe, atualiza os atributos.
+
+    `patch_exclude` lista atributos que só vão na criação. Serve para não
+    reescrever o que outro grupo é dono: o G5 muda o `status` da recomendação,
+    e um PATCH nosso com `emAnalise` desfaria a decisão do gestor.
+    """
     headers = {
         "NGSILD-Tenant": tenant,
         "Content-Type": "application/ld+json",
@@ -93,13 +98,17 @@ def upsert_entity(broker_uri, tenant, entity):
     )
     try:
         with urlopen(create, timeout=30) as response:
+            if response.status != 201:
+                raise ValueError(f"Unexpected Orion-LD status on create: {response.status}")
             return response.status
     except HTTPError as error:
-        if error.code != 409:
-            raise
+        with error:
+            if error.code != 409:
+                raise
 
+    ignored = ("id", "type", *patch_exclude)
     attributes = {
-        key: value for key, value in entity.items() if key not in ("id", "type")
+        key: value for key, value in entity.items() if key not in ignored
     }
     attributes["@context"] = entity.get("@context", CONTEXT_URL)
     update = Request(
@@ -109,4 +118,6 @@ def upsert_entity(broker_uri, tenant, entity):
         method="PATCH",
     )
     with urlopen(update, timeout=30) as response:
+        if response.status != 204:
+            raise ValueError(f"Unexpected Orion-LD status on update: {response.status}")
         return response.status

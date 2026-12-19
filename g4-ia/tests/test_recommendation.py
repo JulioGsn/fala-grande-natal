@@ -96,9 +96,10 @@ class EntidadeTests(unittest.TestCase):
         entidade = build_entity(candidato(), "texto", now=AGORA)
         self.assertEqual(entidade["@context"], "http://g1-context/context.jsonld")
 
-    def test_llm_model_so_aparece_quando_houve_modelo(self):
+    def test_llm_model_sempre_presente_para_a_procedencia_nao_ficar_velha(self):
+        """Atributo condicional + PATCH de merge deixaria crédito ao modelo que não escreveu."""
         sem = build_entity(candidato(), "texto", now=AGORA)
-        self.assertNotIn("llmModel", sem)
+        self.assertEqual(sem["llmModel"]["value"], "fallback")
         com = build_entity(candidato(), "texto", now=AGORA, model="openai/gpt-oss-120b")
         self.assertEqual(com["llmModel"]["value"], "openai/gpt-oss-120b")
 
@@ -182,7 +183,7 @@ class TextoTests(unittest.TestCase):
         texto, modelo = write_summary(self.candidato, None)
         entidade = build_entity(self.candidato, texto, now=AGORA, model=modelo)
         self.assertTrue(entidade["summary"]["value"].strip())
-        self.assertNotIn("llmModel", entidade)
+        self.assertEqual(entidade["llmModel"]["value"], "fallback")
 
 
 if __name__ == "__main__":

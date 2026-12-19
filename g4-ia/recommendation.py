@@ -126,8 +126,10 @@ def build_entity(candidate, summary, *, now, window_minutes=30, model=None):
         "status": _prop("emAnalise"),
         "summary": _prop(summary),
         "evidence": _prop(list(candidate.evidence)),
+        # sempre presente: o PATCH do Orion 1.14 é merge e não cria atributo
+        # ausente, então um llmModel condicional ficaria creditando um modelo
+        # que não escreveu o texto atual
+        "llmModel": _prop(model or "fallback"),
         "@context": CONTEXT_URL,
     }
-    if model:
-        entity["llmModel"] = _prop(model)
     return entity

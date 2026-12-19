@@ -31,8 +31,9 @@ class RotaPolicyRecommendationTests(unittest.TestCase):
         self.server.shutdown()
         self.server.server_close()
 
-    def _upsert(self, broker_uri, tenant, entity):
+    def _upsert(self, broker_uri, tenant, entity, patch_exclude=()):
         self.publicadas.append((broker_uri, tenant, entity))
+        self.patch_exclude = patch_exclude
         return 201
 
     def post(self, caminho):
@@ -87,6 +88,13 @@ class RotaPolicyRecommendationTests(unittest.TestCase):
         broker_uri, tenant, _ = self.publicadas[0]
         self.assertEqual(tenant, "parnamirim")
         self.assertEqual(broker_uri, "http://metro")
+
+    def test_republicacao_nao_mexe_no_status_que_pertence_ao_g5(self):
+        p1, p2, p3 = self._patches(cenario_br101())
+        with p1, p2, p3:
+            self.post("/policy-recommendation")
+        self.assertIn("status", self.patch_exclude)
+        self.assertIn("citizenResponse", self.patch_exclude)
 
     def test_rota_responde_503_sem_broker_configurado(self):
         webhook.AIWebhook.broker_uri = ""

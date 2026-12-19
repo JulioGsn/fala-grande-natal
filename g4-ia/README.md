@@ -51,7 +51,9 @@ Contra o `g1-core` e o `g2-transito` rodando local, com o cenário
 - Com o G2 em `scenario/normal` (sem alerta), a rota responde `404` — a regra
   depende do dado, não do relógio.
 - Sem `GROQ_API_KEY`, a recomendação sai com `summary` montado das evidências e
-  sem o atributo `llmModel`.
+  `llmModel: fallback`.
+- Depois de o gestor aprovar pelo G5, republicar na mesma janela **não** desfaz
+  a decisão: `status` e `citizenResponse` pertencem ao G5 e não vão no PATCH.
 
 ### `scope` virou `scopeLevel`
 
