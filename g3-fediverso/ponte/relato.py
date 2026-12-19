@@ -125,14 +125,19 @@ def _rel(urn):
     return {"type": "Relationship", "object": urn}
 
 
-def montar(status, salt):
-    """Devolve (tenant, CitizenReport), ou None se não sobrar texto."""
+def montar(status, salt, lido_em="natal"):
+    """Devolve (tenant, CitizenReport), ou None se não sobrar texto.
+
+    lido_em é a instância que recebeu o post: vale quando o autor é de outro servidor.
+    """
     texto = limpar_texto(status["content"])
     if not texto:
         return None
     tags = [normalizar(t["name"]) for t in status.get("tags", [])]
     host = urlsplit(status["uri"]).hostname or ""
     instancia = host.removesuffix(DOMINIO)
+    if instancia not in MUNICIPIOS:
+        instancia = lido_em
     tenant, lugar, br101 = localizar(tags, texto, contas_cidade(status), instancia)
     municipio = MUNICIPIOS[tenant]
 

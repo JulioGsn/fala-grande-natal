@@ -127,6 +127,12 @@ class Leitura(unittest.TestCase):
         self.processar(post("segredo", visibilidade="private"))
         self.assertEqual(self.gravados, [])
 
+    def test_autor_de_outro_servidor_nao_derruba_a_ponte(self):
+        status = post("buraco na rua", mencoes=["natal", "parnamirim"])
+        status["uri"] = "https://mastodon.social/users/x/statuses/7"
+        self.processar(status, "parnamirim")
+        self.assertEqual([t for t, _ in self.gravados], ["parnamirim"])
+
     def test_homonimo_da_conta_oficial_em_outra_instancia_vale(self):
         self.processar(post("na BR-101", cidade="parnamirim", autor="natal"))
         self.assertEqual(len(self.gravados), 1)

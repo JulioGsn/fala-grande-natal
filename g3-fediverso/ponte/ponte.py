@@ -121,7 +121,7 @@ def processar(banco, salt, instancia, status, gravar=gravar_no_orion):
         return
     if banco.execute("SELECT 1 FROM relato WHERE uri = ?", (status["uri"],)).fetchone():
         return
-    resultado = montar(status, salt)
+    resultado = montar(status, salt, instancia)
     if resultado is None:
         return
     tenant, entidade = resultado
