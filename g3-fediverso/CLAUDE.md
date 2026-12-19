@@ -148,7 +148,7 @@ Headers: `Content-Type: application/ld+json` e `Accept: application/ld+json`. Qu
 
 1. **`ponte/` — feita em 18/12/2026.** Serviço no profile `ponte` do compose, só com `requests`.
    - **Polling** a cada 5 s com `min_id` (decisão do usuário; sem streaming). O cursor só avança depois de gravar no Orion, então queda de rede não perde post. Na primeira execução não importa o histórico.
-   - Lê as hashtags `transito`, `onibus`, `transporte`, `saude` e `seguranca` (limite da API: 1 + 4; o Mastodon ignora acentos) com `local=true`, e as menções às contas oficiais.
+   - Lê as hashtags `transito`, `onibus`, `transporte`, `saude` e `seguranca` em dois grupos (o Mastodon considera só 4 por consulta, contando a principal, e descarta as demais sem avisar; ele ignora acentos) com `local=true`, e as menções às contas oficiais.
    - Ignora posts restritos e diretos, e os das contas oficiais (senão a devolutiva viraria relato).
    - Município, nesta ordem: hashtag, bairro ou via, conta @cidade mencionada, instância do autor.
    - ID e pseudônimo são **HMAC com salt**, não `sha256(uri)`: os posts são públicos e daria para refazer o hash. O salt fica em `data/ponte/ponte.db`; **apagar esse arquivo muda os IDs e perde o vínculo relato-post**.

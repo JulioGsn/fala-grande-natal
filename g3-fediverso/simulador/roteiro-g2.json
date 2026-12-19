@@ -1,0 +1,12 @@
+[
+  {"cidade": "natal", "conta": "maria", "espera": 1, "texto": "Semáforo quebrado na Avenida Prudente de Morais, trânsito travado #transito"},
+  {"cidade": "natal", "conta": "joao", "espera": 1, "texto": "Retenção na Salgado Filho perto da Arena das Dunas #transito"},
+  {"cidade": "natal", "conta": "maria", "espera": 1, "texto": "Ônibus atrasado há 30 minutos em Ponta Negra, ponto cheio #onibus"},
+  {"cidade": "natal", "conta": "joao", "espera": 1, "texto": "Colisão de dois carros na Roberto Freire, sentido praia #transito"},
+  {"cidade": "natal", "conta": "maria", "espera": 1, "texto": "Fila parada na BR-101 voltando de Parnamirim, chegando em Neópolis #transito #natal"},
+  {"cidade": "natal", "conta": "joao", "espera": 1, "texto": "Carro enguiçado na BR-101 em frente a Candelária, faixa da direita fechada #transito"},
+  {"cidade": "natal", "conta": "maria", "espera": 1, "texto": "Ônibus passando lotado e sem parar no Alecrim #onibus"},
+  {"cidade": "natal", "conta": "joao", "espera": 1, "texto": "Cruzamento travado em Lagoa Nova por causa de obra sem sinalização #transito"},
+  {"cidade": "natal", "conta": "maria", "espera": 1, "texto": "Parada de ônibus alagada em Capim Macio, povo esperando na pista #onibus"},
+  {"cidade": "natal", "conta": "joao", "espera": 1, "texto": "Engarrafamento na entrada da Cidade da Esperança, ninguém sai do lugar #transito"}
+]
