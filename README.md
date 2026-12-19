@@ -49,6 +49,35 @@ curl -s -H 'Accept: application/ld+json' -H 'NGSILD-Tenant: natal' \
   'http://localhost:1026/ngsi-ld/v1/entities?type=Municipality&local=true'
 ```
 
+## Sessões de integração (Codespace do G1)
+
+Ninguém precisa subir o G1 na própria máquina para integrar. Nas sessões combinadas, o G1 liga o core num GitHub Codespace e cada grupo aponta o seu módulo para estas URLs:
+
+| Serviço | URL | Tenants |
+|---|---|---|
+| Orion Natal | `https://redesigned-potato-76vqg5r4x5cg5p-1026.app.github.dev` | `natal` |
+| Orion Metro | `https://redesigned-potato-76vqg5r4x5cg5p-1027.app.github.dev` | `parnamirim`, `saogoncalo`, `macaiba`, `extremoz` |
+| Contrato (só leitura) | `https://redesigned-potato-76vqg5r4x5cg5p-8008.app.github.dev/context.jsonld` | — |
+
+Fora das sessões o Codespace fica desligado e as URLs não respondem. Se o G1 recriar o Codespace, as URLs mudam e saem nesta tabela.
+
+- **O que muda:** principalmente o endereço do broker. `http://orion-natal:1026` vira a URL do Orion Natal, e `http://orion-metro:1026` vira a do Orion Metro. Tenants, headers e payloads continuam iguais.
+- **O `@context` e o `Link` não mudam:** continuam `http://g1-context/context.jsonld`, porque quem resolve esse endereço é o Orion dentro do Codespace.
+- **Subscriptions:** o endpoint de notificação precisa ser uma URL pública. O Orion do Codespace não enxerga o seu `localhost`.
+- **Ids próprios:** o broker é compartilhado, então use o prefixo do grupo (`urn:ngsi-ld:<Tipo>:<Município>:<grupo>-...`) e não apague entidades de outros grupos.
+- **Rede `fala-g1`:** se o compose do seu módulo usa essa rede e reclamar que ela não existe, rode uma vez `docker network create fala-g1`.
+- **Portas públicas e sem autenticação:** não gravem dados pessoais.
+
+Teste rápido (deve voltar o `Municipality` de Natal):
+
+```bash
+curl -s -H 'NGSILD-Tenant: natal' \
+  -H 'Link: <http://g1-context/context.jsonld>; rel="http://www.w3.org/ns/json-ld#context"; type="application/ld+json"' \
+  'https://redesigned-potato-76vqg5r4x5cg5p-1026.app.github.dev/ngsi-ld/v1/entities?type=Municipality'
+```
+
+Passo a passo, exemplo de `brokers.yaml` e como criar o Codespace do seu grupo: [`g1-core/docs/conectar-via-codespace.md`](g1-core/docs/conectar-via-codespace.md).
+
 ## O que o G1 já publica
 
 Em cada município: `Municipality`, `RoadSegment` (BR-101) e `WeatherObserved`.
@@ -71,8 +100,6 @@ Schemas das extensões: [`contrato/schemas/`](contrato/schemas/).
 ## Detalhes do ambiente
 
 Portas, containers, tenants, Keycloak e QuantumLeap: [`g1-core/README.md`](g1-core/README.md).
-
-Sessões de integração pelo Codespace do G1: [`g1-core/docs/conectar-via-codespace.md`](g1-core/docs/conectar-via-codespace.md).
 
 ```bash
 cd g1-core

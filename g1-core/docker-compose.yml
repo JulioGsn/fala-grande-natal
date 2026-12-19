@@ -2,6 +2,7 @@ services:
   mongo-natal:
     image: mongo:4.4
     container_name: g1-mongo-natal
+    restart: unless-stopped
     volumes:
       - mongo-natal-data:/data/db
     networks:
@@ -15,6 +16,7 @@ services:
   mongo-metro:
     image: mongo:4.4
     container_name: g1-mongo-metro
+    restart: unless-stopped
     volumes:
       - mongo-metro-data:/data/db
     networks:
@@ -28,6 +30,7 @@ services:
   orion-natal:
     image: quay.io/fiware/orion-ld:1.14.0
     container_name: g1-orion-natal
+    restart: unless-stopped
     depends_on:
       mongo-natal:
         condition: service_healthy
@@ -53,6 +56,7 @@ services:
   orion-metro:
     image: quay.io/fiware/orion-ld:1.14.0
     container_name: g1-orion-metro
+    restart: unless-stopped
     depends_on:
       mongo-metro:
         condition: service_healthy
@@ -80,6 +84,7 @@ services:
     # A variante arm64 da 4.1.4 quebra no Mac (Apple Silicon); em x86 não muda nada.
     platform: linux/amd64
     container_name: g1-crate
+    restart: unless-stopped
     ports:
       - "4200:4200"
     command: >
@@ -105,6 +110,7 @@ services:
   quantumleap:
     image: orchestracities/quantumleap:1.0.0
     container_name: g1-quantumleap
+    restart: unless-stopped
     depends_on:
       crate-db:
         condition: service_healthy
@@ -125,6 +131,7 @@ services:
   keycloak:
     image: quay.io/keycloak/keycloak:24.0
     container_name: g1-keycloak
+    restart: unless-stopped
     command: ["start-dev", "--import-realm"]
     environment:
       KEYCLOAK_ADMIN: admin
@@ -146,6 +153,7 @@ services:
   g1-context:
     image: nginx:alpine
     container_name: g1-context
+    restart: unless-stopped
     ports:
       - "8008:80"
     volumes:
