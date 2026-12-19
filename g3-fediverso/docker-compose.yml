@@ -136,9 +136,10 @@ services:
       - path: credenciais/tokens.env   # criado pelo 03-bootstrap.sh
         required: false
     environment: &ca
-      REQUESTS_CA_BUNDLE: /certs/ca.crt
+      # bundle = CAs públicas + CA local: a ponte também fala com um Orion externo por HTTPS
+      REQUESTS_CA_BUNDLE: /certs/bundle.crt
     volumes:
-      - ./certs/ca.crt:/certs/ca.crt:ro
+      - ./certs/bundle.crt:/certs/bundle.crt:ro
       - ./data/ponte:/dados            # SQLite privado: salt e vínculo relato-post
     networks: [fala, fala-g1]
 
@@ -150,7 +151,7 @@ services:
     env_file: *tokens
     environment: *ca
     volumes:
-      - ./certs/ca.crt:/certs/ca.crt:ro
+      - ./certs/bundle.crt:/certs/bundle.crt:ro
       - ./simulador:/simulador:ro
     networks: [fala, fala-g1]
 
@@ -161,3 +162,4 @@ networks:
     ipam:
       config:
         - subnet: 172.16.0.0/24
+          ip_range: 172.16.0.128/25   # IPs automáticos; o .10 fica livre para o Caddy

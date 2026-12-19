@@ -4,6 +4,7 @@ import json
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 import requests
 
@@ -142,6 +143,19 @@ class Leitura(unittest.TestCase):
         falhar.clear()
         ponte.ler_fonte(self.banco, "f", buscar, tratar)
         self.assertEqual(vistos, ["1", "2", "3", "4", "5"])
+
+    def test_so_descarta_dado_invalido(self):
+        def responde(codigo):
+            resposta = mock.Mock(status_code=codigo, text="")
+            with mock.patch.object(ponte.requests, "post", return_value=resposta):
+                return ponte.gravar_no_orion("natal", {"id": "urn:x"})
+
+        self.assertTrue(responde(204))
+        with self.assertLogs("ponte", "ERROR"):
+            self.assertFalse(responde(400))
+        for codigo in (401, 404, 429, 503):
+            with self.subTest(codigo), self.assertRaises(requests.HTTPError):
+                responde(codigo)
 
     def test_primeira_leitura_nao_importa_historico(self):
         vistos = []

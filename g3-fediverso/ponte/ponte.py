@@ -82,7 +82,11 @@ class Mastodon:
 
 
 def gravar_no_orion(tenant, entidade):
-    """True se gravou; False se o Orion recusou o dado. Erro de rede ou 5xx levanta exceção."""
+    """True se gravou; False se o dado é inválido. Qualquer outra falha levanta exceção.
+
+    Só dado inválido é descartado. Rede fora, 5xx, 401/404 (porta privada ou Orion
+    externo desligado) e 429 são passageiros: o post é tentado de novo.
+    """
     r = requests.post(
         ORION[MUNICIPIOS[tenant]["broker"]] + "/ngsi-ld/v1/entityOperations/upsert",
         json=[entidade],
@@ -91,10 +95,10 @@ def gravar_no_orion(tenant, entidade):
     )
     if r.status_code in (200, 201, 204):
         return True
-    if r.status_code >= 500:
-        r.raise_for_status()
-    log.error("Orion recusou %s: HTTP %s %s", entidade["id"], r.status_code, r.text[:300])
-    return False
+    if r.status_code in (207, 400, 422):
+        log.error("Orion recusou %s: HTTP %s %s", entidade["id"], r.status_code, r.text[:300])
+        return False
+    raise requests.HTTPError(f"Orion respondeu HTTP {r.status_code} para o tenant {tenant}")
 
 
 def deve_ignorar(status):

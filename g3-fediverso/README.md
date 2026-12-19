@@ -73,6 +73,21 @@ do git. Não apague esse arquivo: sem ele não dá para responder na thread orig
 
 Testes: `cd ponte && python3 -m unittest`.
 
+### Apontar a ponte para um Orion externo
+
+Nas sessões de integração do G1 (ver `../g1-core/docs/conectar-via-codespace.md`):
+
+```bash
+docker network create fala-g1   # só se o g1-core local não estiver no ar
+docker compose --profile ponte run --rm \
+  -e ORION_NATAL=https://<codespace>-1026.app.github.dev \
+  -e ORION_METRO=https://<codespace>-1027.app.github.dev \
+  ponte
+docker compose --profile demo run --rm simulador --sem-g2 --roteiro roteiro-municipios.json
+```
+
+O Orion de lá é público e compartilhado: use só os posts do simulador.
+
 ## Teste rápido de federação
 
 ```bash

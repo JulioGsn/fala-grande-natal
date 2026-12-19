@@ -1,0 +1,9 @@
+[
+  {"cidade": "natal", "conta": "maria", "espera": 1, "texto": "Ônibus da linha não passa há uma hora no Alecrim #onibus"},
+  {"cidade": "natal", "conta": "joao", "espera": 1, "texto": "Assalto perto da parada em Ponta Negra, falta policiamento #seguranca"},
+  {"cidade": "parnamirim", "conta": "pedro", "espera": 1, "texto": "Posto de saúde em Passagem de Areia sem vacina hoje #saude"},
+  {"cidade": "parnamirim", "conta": "ana", "espera": 1, "texto": "Alagamento tomou a rua toda em Emaús @parnamirim"},
+  {"cidade": "natal", "conta": "maria", "espera": 1, "texto": "Retenção na entrada da cidade desde cedo #transito #saogoncalo"},
+  {"cidade": "parnamirim", "conta": "ana", "espera": 1, "texto": "Hospital lotado e sem médico no plantão #saude #macaiba"},
+  {"cidade": "natal", "conta": "joao", "espera": 1, "texto": "Parada de ônibus sem iluminação à noite #transporte #extremoz"}
+]

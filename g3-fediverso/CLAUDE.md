@@ -52,7 +52,7 @@ Demo final (crise na BR-101):
 
 **Primeira subida real em 14/12/2026** (Mac arm64): as duas instâncias ficaram saudáveis e a federação funcionou nos dois sentidos.
 
-- `docker-compose.yml`: duas instâncias **Mastodon v4.7.9**, Natal e Parnamirim, cada uma com web, streaming, sidekiq e o próprio redis. Também sobe Postgres 16 compartilhado (bancos `mastodon_natal` e `mastodon_parnamirim`, auth `trust`), Mailpit (:8025) e Caddy (:443). A rede `fala` usa 172.16.0.0/24. O nome do projeto Compose é `g3-fediverso` (nome da pasta).
+- `docker-compose.yml`: duas instâncias **Mastodon v4.7.9**, Natal e Parnamirim, cada uma com web, streaming, sidekiq e o próprio redis. Também sobe Postgres 16 compartilhado (bancos `mastodon_natal` e `mastodon_parnamirim`, auth `trust`), Mailpit (:8025) e Caddy (:443). A rede `fala` usa 172.16.0.0/24, com `ip_range` 172.16.0.128/25 para os IPs automáticos. O nome do projeto Compose é `g3-fediverso` (nome da pasta).
 - `caddy/Caddyfile`: termina o TLS com `certs/fala.test.{crt,key}` e roteia `/api/v1/streaming*` para `*-streaming:4000` e o resto para `*-web:3000`.
 - `scripts/01-certs.sh`: cria a CA local, o certificado SAN `*.fala.test` e o `certs/bundle.crt`, que junta as CAs da imagem do Mastodon à CA local.
 - `scripts/02-secrets.sh`: gera `env/<cidade>.env` com `SECRET_KEY_BASE` e `ACTIVE_RECORD_ENCRYPTION_*`. Não sobrescreve arquivo existente.
@@ -82,6 +82,7 @@ Demo final (crise na BR-101):
 
 - O `openssl` do macOS é LibreSSL e gera CA sem extensões (nem `CA:TRUE`), recusada por navegador e Python 3.13+. Por isso o `01-certs.sh` declara as extensões explicitamente.
 - O `bash` do macOS é 3.2: expandir array vazio com `set -u` quebra. Usar `${arr[@]+"${arr[@]}"}`.
+- O Caddy tem IP fixo (`.10`). Sem o `ip_range`, outro container pegava esse endereço numa instalação do zero (`Address already in use`). Achado e corrigido em 18/12/2026, testando numa cópia limpa.
 
 ### Como testar sem `/etc/hosts`
 
@@ -136,6 +137,13 @@ Headers: `Content-Type: application/ld+json` e `Accept: application/ld+json`. Qu
 - Usa `municipality` (Relationship) e `@context` `http://g1-context/context.jsonld`, igual ao que planejamos.
 - Entra na rede `fala-g1` como externa, o mesmo modelo previsto para a ponte e o webhook. O `simulador/` pode disparar o cenário do G2 antes de postar.
 
+## Orion público do G1 e Codespaces (18/12/2026)
+
+- O G1 liga um Codespace central em sessões combinadas (`g1-core/docs/conectar-via-codespace.md`): porta 1026 = Natal, 1027 = Metro, sem senha e compartilhado. Só dados sintéticos. O `@context` continua `http://g1-context/context.jsonld`.
+- Testado: 13 relatos simulados nos 5 tenants. A porta 1027 ficou privada (401) por alguns minutos; os relatos esperaram na fila e chegaram depois.
+- Sem o G1 local, a rede `fala-g1` precisa ser criada à mão (`docker network create fala-g1`) e removida antes de subir o `g1-core` de novo.
+- **Ambiente próprio em Codespace: em andamento, ainda sem commit** (`.devcontainer/g3-fediverso/`, `scripts/codespace.sh`, `navegador/`, serviço `navegador` no compose: Chromium em container que abre as instâncias sem `/etc/hosts`). Falta: as abas às vezes travam em "Carregando" depois de recriar o container, escrever o README e testar num Codespace de verdade.
+
 ## Próximos passos do G3
 
 1. **`ponte/` — feita em 18/12/2026.** Serviço no profile `ponte` do compose, só com `requests`.
@@ -148,11 +156,13 @@ Headers: `Content-Type: application/ld+json` e `Accept: application/ld+json`. Qu
    - Nomes de pessoas escritos por extenso no texto não são removidos (limitação conhecida).
    - `gazetteer.json`: bairros e vias do OpenStreetMap; pontos da BR-101 iguais aos do G2.
    - Testes: `cd ponte && python3 -m unittest`.
+   - Só descarta post quando o Orion diz que o dado é inválido (207, 400, 422). 401, 404, 429, 5xx e queda de rede são tentados de novo.
+   - Usa `certs/bundle.crt` (CAs públicas + local) para também falar HTTPS com um Orion externo, apontado por `ORION_NATAL` e `ORION_METRO`.
 2. **Webhook de devolutiva (FastAPI):**
    - Subscrição NGSI-LD em `PolicyRecommendation` com `status = aprovada`, uma por tenant.
    - Responder nas threads originais e postar em @natal e @parnamirim.
    - O bot só publica o texto aprovado pelo gestor (campo ainda inexistente, ver divergência 5).
-3. **`simulador/` — feito em 18/12/2026.** Posta `roteiro.json` com as contas de cidadãos, depois de disparar a crise no G2 (`--sem-g2` e `--rapido` são opcionais).
+3. **`simulador/` — feito em 18/12/2026.** Posta `roteiro.json` (ou `--roteiro roteiro-municipios.json`, que cobre os 5 municípios) com as contas de cidadãos, depois de disparar a crise no G2 (`--sem-g2` e `--rapido` são opcionais).
 4. **Compose integrado.** Ponte e simulador ficam em profiles porque a rede externa `fala-g1` só existe com o G1 no ar. O webhook deve seguir o mesmo modelo.
 
 ### Esboço do CitizenReport (válido no schema do G1, conferido em 15/12/2026)
