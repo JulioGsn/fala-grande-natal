@@ -9,6 +9,7 @@ import os
 import secrets
 import sqlite3
 import time
+from functools import partial
 from pathlib import Path
 
 import requests
@@ -24,9 +25,12 @@ ORION = {
     "natal": os.environ.get("ORION_NATAL", "http://orion-natal:1026"),
     "metro": os.environ.get("ORION_METRO", "http://orion-metro:1026"),
 }
-# O Mastodon aceita uma hashtag principal e até quatro em any[]; ele ignora acentos.
-TAG = "transito"
-OUTRAS_TAGS = ["onibus", "transporte", "saude", "seguranca"]
+# O Mastodon considera só 4 hashtags por consulta, contando a principal, e descarta as
+# demais sem avisar. Por isso há mais de um grupo. Acentos são ignorados por ele.
+GRUPOS_TAGS = {
+    "hashtags": ["transito", "onibus", "transporte", "saude"],
+    "hashtags-2": ["seguranca"],
+}
 
 
 def abrir_banco(pasta):
@@ -72,9 +76,9 @@ class Mastodon:
         r.raise_for_status()
         return r.json()
 
-    def hashtags(self, **pagina):
+    def hashtags(self, tags, **pagina):
         return self._get(
-            f"/timelines/tag/{TAG}", {"any[]": OUTRAS_TAGS, "local": "true", **pagina}
+            f"/timelines/tag/{tags[0]}", {"any[]": tags[1:], "local": "true", **pagina}
         )
 
     def mencoes(self, **pagina):
@@ -171,7 +175,7 @@ def ciclo(banco, salt, clientes):
             processar(banco, salt, cidade, status)
 
         fontes = {
-            "hashtags": (cliente.hashtags, tratar),
+            **{n: (partial(cliente.hashtags, t), tratar) for n, t in GRUPOS_TAGS.items()},
             "mencoes": (cliente.mencoes, lambda n, t=tratar: n.get("status") and t(n["status"])),
         }
         for nome, (buscar, acao) in fontes.items():

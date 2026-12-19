@@ -9,7 +9,7 @@ from unittest import mock
 import requests
 
 import ponte
-from relato import GAZETTEER, MUNICIPIOS, limpar_texto, montar
+from relato import GAZETTEER, MUNICIPIOS, TEMA_POR_TAG, limpar_texto, montar
 
 SALT = b"salt-de-teste"
 SCHEMA = Path(__file__).parents[2] / "contrato/schemas/CitizenReport.schema.json"
@@ -92,6 +92,13 @@ class Relato(unittest.TestCase):
                 self.assertIn(lugar["municipio"], MUNICIPIOS)
                 lon, lat = lugar["coordenadas"]
                 self.assertTrue(-35.5 < lon < -35.1 and -6.05 < lat < -5.6)
+
+
+class Hashtags(unittest.TestCase):
+    def test_grupos_cobrem_os_temas_no_limite_do_mastodon(self):
+        grupos = ponte.GRUPOS_TAGS.values()
+        self.assertTrue(all(len(g) <= 4 for g in grupos))
+        self.assertEqual({t for g in grupos for t in g}, set(TEMA_POR_TAG))
 
 
 class Leitura(unittest.TestCase):

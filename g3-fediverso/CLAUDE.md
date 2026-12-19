@@ -10,7 +10,7 @@ Git: quando pedirem commit/push, fazer **sempre direto na `main`**, sem criar br
 - Repositório central: `github.com/raduanoliveira/fala-grande-natal` (upstream). Fork do usuário: `github.com/welkson/fala-grande-natal` (`origin`, por SSH). Clone local: `/Users/welkson/Research/fala-grande-natal`. O remoto `upstream` ainda não foi configurado.
 - A raiz do monorepo tem `.gitignore` próprio que **não** cobre nossos segredos. O `g3-fediverso/.gitignore` cobre `certs/`, `data/` e `credenciais/`. **`env/` é versionado de propósito** desde 16/12/2026 (PoC acadêmica, pedido do usuário) para os colegas subirem a stack sem gerar segredos; não reutilizar esses segredos fora do ambiente local. Conferir com `git status` antes de commitar.
 - Só mexer em `g3-fediverso/`. `contrato/` e `g1-core/` são do G1: mudança de schema ou `@context` vira **pedido no Docs do projeto** (seção do grupo ou "Pedidos ao G1"), não edição direta. Docs: https://docs.google.com/document/d/1KeN6VBO9b5P9a6g1peKhIYmDU5CA1Jj1OwXcUNKnkug/edit
-- Feito: instâncias Mastodon federadas, contas, tokens, `ponte/` e `simulador/` (18/12/2026). **Falta**: webhook de devolutiva, que depende de G4 e G5 (ver "Próximos passos").
+- Feito: instâncias Mastodon federadas, contas, tokens, `ponte/` e `simulador/` (18/12/2026). Devolutiva escrita e ensaiada, **falta** publicar de verdade e o ensaio geral com o G4.
 
 ## Contexto acadêmico
 
@@ -148,7 +148,7 @@ Headers: `Content-Type: application/ld+json` e `Accept: application/ld+json`. Qu
 
 1. **`ponte/` — feita em 18/12/2026.** Serviço no profile `ponte` do compose, só com `requests`.
    - **Polling** a cada 5 s com `min_id` (decisão do usuário; sem streaming). O cursor só avança depois de gravar no Orion, então queda de rede não perde post. Na primeira execução não importa o histórico.
-   - Lê as hashtags `transito`, `onibus`, `transporte`, `saude` e `seguranca` (limite da API: 1 + 4; o Mastodon ignora acentos) com `local=true`, e as menções às contas oficiais.
+   - Lê as hashtags `transito`, `onibus`, `transporte`, `saude` e `seguranca` em dois grupos (o Mastodon considera só 4 por consulta, contando a principal, e descarta as demais sem avisar; ele ignora acentos) com `local=true`, e as menções às contas oficiais.
    - Ignora posts restritos e diretos, e os das contas oficiais (senão a devolutiva viraria relato).
    - Município, nesta ordem: hashtag, bairro ou via, conta @cidade mencionada, instância do autor.
    - ID e pseudônimo são **HMAC com salt**, não `sha256(uri)`: os posts são públicos e daria para refazer o hash. O salt fica em `data/ponte/ponte.db`; **apagar esse arquivo muda os IDs e perde o vínculo relato-post**.
@@ -158,10 +158,13 @@ Headers: `Content-Type: application/ld+json` e `Accept: application/ld+json`. Qu
    - Testes: `cd ponte && python3 -m unittest`.
    - Só descarta post quando o Orion diz que o dado é inválido (207, 400, 422). 401, 404, 429, 5xx e queda de rede são tentados de novo.
    - Usa `certs/bundle.crt` (CAs públicas + local) para também falar HTTPS com um Orion externo, apontado por `ORION_NATAL` e `ORION_METRO`.
-2. **Webhook de devolutiva (FastAPI):**
-   - Subscrição NGSI-LD em `PolicyRecommendation` com `status = aprovada`, uma por tenant.
-   - Responder nas threads originais e postar em @natal e @parnamirim.
-   - O bot só publica o texto aprovado pelo gestor (campo ainda inexistente, ver divergência 5).
+2. **`ponte/devolutiva.py` — feita em 18/12/2026; só testada em ensaio contra o G1 público.**
+   - **Polling** das `PolicyRecommendation` com `status = aprovada` nos 5 tenants, e não subscrição: o Orion do Codespace não alcança um webhook no Mac.
+   - **Sem `--publicar`, só ensaia** (inclusive pelo compose). O modo contínuo ignora aprovações anteriores à primeira execução; para essas, usar `--id`.
+   - Publica só o `citizenResponse` (G5: obrigatório, até 400 caracteres, gravado junto com o status). Posta nas contas oficiais do município e dos relatos citados, e responde nas threads.
+   - Relatos de origem: ids de `CitizenReport` em `evidence` ou `sourceReports`. O G4 ainda não confirmou que vai informá-los.
+   - A tabela `devolutiva` e o `Idempotency-Key` evitam post repetido. Depois de responder, o `CitizenReport` passa a `closed`.
+   - No Orion 1.14, `scope` é descartado na gravação e lista de um item volta como valor simples.
 3. **`simulador/` — feito em 18/12/2026.** Posta `roteiro.json` (ou `--roteiro roteiro-municipios.json`, que cobre os 5 municípios) com as contas de cidadãos, depois de disparar a crise no G2 (`--sem-g2` e `--rapido` são opcionais).
 4. **Compose integrado.** Ponte e simulador ficam em profiles porque a rede externa `fala-g1` só existe com o G1 no ar. O webhook deve seguir o mesmo modelo.
 
