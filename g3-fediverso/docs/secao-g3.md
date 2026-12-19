@@ -64,7 +64,7 @@ Acordos com os outros grupos para a devolutiva:
 | :- | :- |
 | 1 | Duas instâncias Mastodon federadas com @natal e @parnamirim (feito) e proposta do CitizenReport entregue ao G1 no Docs (feito; extras incluídos no contrato em 17/12) |
 | 2 | Bot de ingestão publicando no Orion e simulador de cidadãos com o roteiro da BR-101 (feito em 18/12) |
-| 3 | Devolutiva nas contas oficiais e nas threads (feita em 18/12 e validada no ambiente local; falta repetir com o cockpit real) |
+| 3 | Devolutiva nas contas oficiais e nas threads (feita em 18/12 e validada em 19/12 com o cockpit do G5 no ambiente local; falta repetir com o Orion na nuvem) |
 | 4 | Ensaio da demo ponta a ponta e as outras três cidades, se der tempo |
 
 O simulador tira a dependência de gente digitando ao vivo na apresentação e serve aos outros grupos para testar desde a semana 2.
@@ -93,10 +93,11 @@ O simulador tira a dependência de gente digitando ao vivo na apresentação e s
 - [x] Posts nas contas oficiais e respostas nas threads, só com texto aprovado pelo gestor
 - [x] Posts em todos os municípios de `affectedMunicipalities` (19/12)
 - [x] Aprovação real pelo cockpit do G5, com `citizenResponse` (18/12)
-- [ ] Publicar uma devolutiva aprovada no cockpit real, com o Orion do G1 na nuvem
+- [x] Publicar uma devolutiva aprovada pelo cockpit do G5, no ambiente local e com login (19/12)
+- [ ] Repetir com o Orion do G1 na nuvem
 
 ### Semana 4: demo
-- [ ] Testar a primeira execução num clone limpo
+- [x] Testar a primeira execução num clone limpo, com os cinco módulos (19/12)
 - [x] README do grupo cobrindo o bot e o simulador
 - [ ] Ensaio da demo ponta a ponta, com recomendação gerada pelo G4
 - [ ] São Gonçalo, Macaíba e Extremoz como contas @cidade (se der tempo)
