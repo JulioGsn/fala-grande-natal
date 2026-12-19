@@ -36,6 +36,23 @@ e sem ele a recomendação sai com um texto derivado das evidências.
 O id é determinístico por corredor e janela, então chamar duas vezes na mesma
 janela atualiza a entidade em vez de duplicar.
 
+### Verificação ponta a ponta (19/12)
+
+Contra o `g1-core` e o `g2-transito` rodando local, com o cenário
+`br101_crisis` ativo e relatos nos dois municípios:
+
+- `POST /policy-recommendation` → `200`, uma recomendação `inter` publicada.
+- A entidade relida do Orion traz `scopeLevel: inter`, `evidence` como lista de
+  cinco itens e `status: emAnalise`.
+- `sourceReports` trouxe só os cinco relatos da BR-101; os de saúde, segurança
+  e o da Av. Prudente de Morais ficaram de fora.
+- Chamar duas vezes na mesma janela manteve **uma** entidade, só avançando o
+  `modifiedAt`.
+- Com o G2 em `scenario/normal` (sem alerta), a rota responde `404` — a regra
+  depende do dado, não do relógio.
+- Sem `GROQ_API_KEY`, a recomendação sai com `summary` montado das evidências e
+  sem o atributo `llmModel`.
+
 ### `scope` virou `scopeLevel`
 
 `scope` é palavra reservada do NGSI-LD: o Orion-LD responde `201` e **descarta o
