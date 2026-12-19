@@ -1,12 +1,13 @@
 # Conectar no core do G1 pelo Codespace
 
-Em sessões de integração combinadas, o G1 sobe o core num GitHub Codespace e manda no grupo três URLs públicas. Cada grupo roda o próprio módulo onde quiser (na sua máquina ou no seu Codespace) e aponta para essas URLs.
+Em sessões de integração combinadas, o G1 sobe o core num GitHub Codespace e manda no grupo quatro URLs públicas. Cada grupo roda o próprio módulo onde quiser (na sua máquina ou no seu Codespace) e aponta para essas URLs.
 
 | Serviço | URL na sessão | Tenants |
 |---|---|---|
 | Orion Natal | `https://<codespace>-1026.app.github.dev` | `natal` |
 | Orion Metro | `https://<codespace>-1027.app.github.dev` | `parnamirim`, `saogoncalo`, `macaiba`, `extremoz` |
 | Contrato (só leitura) | `https://<codespace>-8008.app.github.dev/context.jsonld` | — |
+| QuantumLeap (histórico) | `https://<codespace>-8668.app.github.dev` | header `Fiware-Service: <tenant>` |
 
 O `<codespace>` vem na mensagem do G1. As URLs da sessão atual estão no [README da raiz](../../README.md#sessões-de-integração-codespace-do-g1).
 

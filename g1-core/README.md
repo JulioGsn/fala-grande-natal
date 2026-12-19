@@ -137,14 +137,14 @@ Para sessões de integração com os outros grupos, o core roda num GitHub Codes
 cd g1-core && ./scripts/codespace-sessao.sh
 ```
 
-O script confere a stack, reativa subscriptions pausadas, deixa públicas só as portas 1026, 1027 e 8008 e imprime o texto com as URLs para o grupo. Guia para os grupos: [`docs/conectar-via-codespace.md`](docs/conectar-via-codespace.md).
+O script confere a stack, reativa subscriptions pausadas, deixa públicas só as portas 1026, 1027, 8008 e 8668 e imprime o texto com as URLs para o grupo. Guia para os grupos: [`docs/conectar-via-codespace.md`](docs/conectar-via-codespace.md).
 
 Se o histórico do QuantumLeap parar (ex.: CrateDB reiniciou), rode `./scripts/reativar-subscriptions.sh`.
 
 Cuidados do G1 com o Codespace:
 
 - O timeout de inatividade padrão é 30 min, e tráfego nas portas encaminhadas não conta como atividade. Antes da sessão, aumente (até 240 min) nas configurações do GitHub (Settings > Codespaces > Default idle timeout).
-- A visibilidade das portas continua depois de parar e religar o Codespace. No fim da sessão, volte para privado: `gh codespace ports visibility 1026:private 1027:private 8008:private -c "$CODESPACE_NAME"` (ou pela aba PORTS).
+- A visibilidade das portas continua depois de parar e religar o Codespace. No fim da sessão, volte para privado: `gh codespace ports visibility 1026:private 1027:private 8008:private 8668:private -c "$CODESPACE_NAME"` (ou pela aba PORTS).
 - Orion público significa que qualquer um com a URL pode sobrescrever ou apagar entidades, apagar as subscriptions QL (restaure com `docker compose up -d seed`) e criar subscriptions que fazem o Orion chamar hosts internos. Só durante as sessões e só com dados sintéticos.
 - Máquina de 4 cores gasta a cota gratuita duas vezes mais rápido que a de 2 cores.
 

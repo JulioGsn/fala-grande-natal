@@ -251,6 +251,7 @@ Ninguém precisa subir o G1 na própria máquina para integrar. Nas sessões com
 | Orion Natal | `https://redesigned-potato-76vqg5r4x5cg5p-1026.app.github.dev` | `natal` |
 | Orion Metro | `https://redesigned-potato-76vqg5r4x5cg5p-1027.app.github.dev` | `parnamirim`, `saogoncalo`, `macaiba`, `extremoz` |
 | Contrato (só leitura) | `https://redesigned-potato-76vqg5r4x5cg5p-8008.app.github.dev/context.jsonld` | — |
+| QuantumLeap (histórico) | `https://redesigned-potato-76vqg5r4x5cg5p-8668.app.github.dev` | header `Fiware-Service: <tenant>` |
 
 Fora das sessões o Codespace fica desligado e as URLs não respondem. Se o G1 recriar o Codespace, as URLs mudam e saem nesta tabela.
 
