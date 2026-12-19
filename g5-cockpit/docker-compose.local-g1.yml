@@ -1,0 +1,44 @@
+# =============================================================================
+# Override para integrar o G5 ao g1-core LOCAL (rede Docker fala-g1 + Keycloak)
+#
+# Pré-requisito: cd ../g1-core && docker compose up -d --build
+# (ou, se a rede fala-g1 não existir: docker network create fala-g1)
+#
+# Uso:
+#   cd g5-cockpit
+#   docker compose -f docker-compose.yml -f docker-compose.local-g1.yml up -d --build
+# =============================================================================
+
+services:
+  g5-api:
+    environment:
+      ORION_NATAL_URL: http://orion-natal:1026
+      ORION_METRO_URL: http://orion-metro:1026
+      QUANTUMLEAP_URL: http://quantumleap:8668
+      NGSILD_CONTEXT_URL: http://g1-context/context.jsonld
+      AUTH_ENABLED: ${AUTH_ENABLED:-true}
+      KEYCLOAK_INTERNAL_URL: http://keycloak:8080
+      KEYCLOAK_PUBLIC_URL: ${KEYCLOAK_PUBLIC_URL:-http://localhost:8080}
+      G5_PUBLIC_WEBHOOK_URL: ${G5_PUBLIC_WEBHOOK_URL:-http://g5-api:8005/api/v1/notifications}
+    networks:
+      - fala-g1
+      - g5-net
+
+  g5-web:
+    build:
+      args:
+        VITE_AUTH_ENABLED: ${AUTH_ENABLED:-true}
+        VITE_KEYCLOAK_URL: ${KEYCLOAK_PUBLIC_URL:-http://localhost:8080}
+
+  g5-demo-seed:
+    environment:
+      ORION_NATAL_URL: http://orion-natal:1026
+      ORION_METRO_URL: http://orion-metro:1026
+      NGSILD_CONTEXT_URL: http://g1-context/context.jsonld
+    networks:
+      - fala-g1
+
+networks:
+  fala-g1:
+    external: true
+    name: fala-g1
