@@ -139,5 +139,5 @@ curl -sk --resolve parnamirim.fala.test:443:127.0.0.1 \
 
 ## Próximos passos do G3
 
-1. Publicar a primeira devolutiva de verdade, com o Orion do G1 no ar.
+1. Repetir a devolutiva com o Orion do G1 na nuvem (no ambiente local, já funciona com o cockpit do G5).
 2. Ensaio geral com o G4: ele precisa listar em `evidence` os ids dos `CitizenReport` usados.

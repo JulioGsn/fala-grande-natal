@@ -10,7 +10,7 @@ Git: quando pedirem commit/push, fazer **sempre direto na `main`**, sem criar br
 - Repositório central: `github.com/raduanoliveira/fala-grande-natal` (upstream). Fork do usuário: `github.com/welkson/fala-grande-natal` (`origin`, por SSH). Clone local: `/Users/welkson/Research/fala-grande-natal`. O remoto `upstream` ainda não foi configurado.
 - A raiz do monorepo tem `.gitignore` próprio que **não** cobre nossos segredos. O `g3-fediverso/.gitignore` cobre `certs/`, `data/` e `credenciais/`. **`env/` é versionado de propósito** desde 16/12/2026 (PoC acadêmica, pedido do usuário) para os colegas subirem a stack sem gerar segredos; não reutilizar esses segredos fora do ambiente local. Conferir com `git status` antes de commitar.
 - Só mexer em `g3-fediverso/`. `contrato/` e `g1-core/` são do G1: mudança de schema ou `@context` vira **pedido no Docs do projeto** (seção do grupo ou "Pedidos ao G1"), não edição direta. Docs: https://docs.google.com/document/d/1KeN6VBO9b5P9a6g1peKhIYmDU5CA1Jj1OwXcUNKnkug/edit
-- Feito: instâncias Mastodon federadas, contas, tokens, `ponte/` e `simulador/` (18/12/2026). Devolutiva escrita e ensaiada, **falta** publicar de verdade e o ensaio geral com o G4.
+- Feito: instâncias Mastodon federadas, contas, tokens, `ponte/` e `simulador/` (18/12/2026). Devolutiva validada no ambiente local com o cockpit do G5 (19/12); **falta** o G1 na nuvem e o ensaio geral com o G4.
 
 ## Contexto acadêmico
 
@@ -158,7 +158,8 @@ Headers: `Content-Type: application/ld+json` e `Accept: application/ld+json`. Qu
    - Testes: `cd ponte && python3 -m unittest`.
    - Só descarta post quando o Orion diz que o dado é inválido (207, 400, 422). 401, 404, 429, 5xx e queda de rede são tentados de novo.
    - Usa `certs/bundle.crt` (CAs públicas + local) para também falar HTTPS com um Orion externo, apontado por `ORION_NATAL` e `ORION_METRO`.
-2. **`ponte/devolutiva.py` — feita em 18/12/2026; só testada em ensaio contra o G1 público.**
+2. **`ponte/devolutiva.py` — feita em 18/12/2026.** Testada em 19/12 num clone limpo com os cinco módulos: aprovação pela API do G5 com login, posts nas duas cidades, resposta na thread e relato `closed`. Falta repetir com o G1 na nuvem.
+   - Ponte, devolutiva e simulador usam **uma só imagem** (`g3-fediverso-ponte`). Com uma por serviço, o `--build` da ponte deixava a devolutiva com código antigo, sem aviso.
    - **Polling** das `PolicyRecommendation` com `status = aprovada` nos 5 tenants, e não subscrição: o Orion do Codespace não alcança um webhook no Mac.
    - **Sem `--publicar`, só ensaia** (inclusive pelo compose). O modo contínuo ignora aprovações anteriores à primeira execução; para essas, usar `--id`.
    - Publica só o `citizenResponse` (G5: obrigatório, até 400 caracteres, gravado junto com o status). Posta nas contas oficiais do município, dos `affectedMunicipalities` (opcional, usado pelo G5) e dos relatos citados, e responde nas threads.

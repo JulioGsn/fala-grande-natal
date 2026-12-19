@@ -146,7 +146,7 @@ Cuidados do G1 com o Codespace:
 - O timeout de inatividade padrão é 30 min, e tráfego nas portas encaminhadas não conta como atividade. Antes da sessão, aumente (até 240 min) nas configurações do GitHub (Settings > Codespaces > Default idle timeout).
 - A visibilidade das portas continua depois de parar e religar o Codespace. No fim da sessão, volte para privado: `gh codespace ports visibility 1026:private 1027:private 8008:private 8668:private -c "$CODESPACE_NAME"` (ou pela aba PORTS).
 - Orion público significa que qualquer um com a URL pode sobrescrever ou apagar entidades, apagar as subscriptions QL (restaure com `docker compose up -d seed`) e criar subscriptions que fazem o Orion chamar hosts internos. Só durante as sessões e só com dados sintéticos.
-- Máquina de 4 cores gasta a cota gratuita duas vezes mais rápido que a de 2 cores.
+- Use a máquina de 2 cores (8 GB): o core do G1 usa cerca de 2,3 GB e a cota gratuita rende 60 h/mês, contra 30 h na de 4 cores.
 
 ## Aviso aos grupos (context + federação + histórico)
 
