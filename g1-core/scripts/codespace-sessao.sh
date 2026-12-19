@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Início de uma sessão de integração no Codespace central do G1.
-# Confere a stack, deixa as portas 1026, 1027 e 8008 públicas e imprime as URLs para os grupos.
+# Confere a stack, deixa as portas 1026, 1027, 8008 e 8668 públicas e imprime as URLs para os grupos.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -68,11 +68,11 @@ done
 echo "== verify.sh"
 ./scripts/verify.sh
 
-echo "== Portas públicas (1026, 1027, 8008)"
-if ! gh codespace ports visibility 1026:public 1027:public 8008:public -c "$CODESPACE_NAME"; then
+echo "== Portas públicas (1026, 1027, 8008, 8668)"
+if ! gh codespace ports visibility 1026:public 1027:public 8008:public 8668:public -c "$CODESPACE_NAME"; then
   cat >&2 <<'EOF'
 AVISO: não consegui deixar as portas públicas pelo gh.
-Faça na mão: aba PORTS > clique direito em 1026, 1027 e 8008 > Port Visibility > Public.
+Faça na mão: aba PORTS > clique direito em 1026, 1027, 8008 e 8668 > Port Visibility > Public.
 EOF
 fi
 
@@ -83,6 +83,7 @@ Core do G1 no ar para a sessão de integração:
 - Orion Natal (tenant natal): $(url 1026)
 - Orion Metro (parnamirim, saogoncalo, macaiba, extremoz): $(url 1027)
 - Contrato, só para ler: $(url 8008)/context.jsonld
+- QuantumLeap (histórico, só leitura): $(url 8668)
 No @context e no Link continuem usando http://g1-context/context.jsonld.
 Guia: g1-core/docs/conectar-via-codespace.md
 EOF
