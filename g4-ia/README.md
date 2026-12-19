@@ -64,7 +64,9 @@ Contra o `g1-core` e o `g2-transito` rodando local, com o cenário
 
 `scope` é palavra reservada do NGSI-LD: o Orion-LD responde `201` e **descarta o
 atributo em silêncio**. Por isso o escopo (`intra`/`inter`) é publicado sob o
-nome de `SCOPE_ATTRIBUTE`, com `scopeLevel` como padrão. O diagnóstico completo
+nome de `SCOPE_ATTRIBUTE`, com `scopeLevel` como padrão — nas **duas**
+entidades que o G4 publica, `DiscussionSummary` e `PolicyRecommendation`.
+Decisão aprovada pelo professor em 19/12. O diagnóstico completo
 está em
 [docs/superpowers/specs/2026-12-19-policy-recommendation-design.md](docs/superpowers/specs/2026-12-19-policy-recommendation-design.md).
 

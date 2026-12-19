@@ -13,6 +13,7 @@ from urllib.parse import quote
 from urllib.request import Request, urlopen
 from uuid import uuid4
 
+import recommendation
 from correlation import correlate
 from orion import (
     CONTEXT_URL, broker_items, broker_request, collect, get_entity, upsert_entity,
@@ -205,6 +206,26 @@ def startup_sync(broker_uri, tenant, endpoint):
 
 def utc_now():
     return datetime.now(timezone.utc)
+
+
+def build_discussion_summary(municipalities, summary):
+    """Monta a síntese. O escopo sai sob `recommendation.SCOPE_ATTRIBUTE`.
+
+    Nunca sob `scope`: é palavra reservada do NGSI-LD e o Orion-LD descarta o
+    atributo em silêncio, respondendo 201 como se tivesse gravado.
+    """
+    municipalities = list(municipalities)
+    return {
+        "id": f"urn:ngsi-ld:DiscussionSummary:{uuid4()}",
+        "type": "DiscussionSummary",
+        "municipality": {"type": "Relationship", "object": municipalities[0]},
+        recommendation.SCOPE_ATTRIBUTE: {
+            "type": "Property",
+            "value": "inter" if len(municipalities) > 1 else "intra",
+        },
+        "summary": {"type": "Property", "value": summary},
+        "@context": CONTEXT_URL,
+    }
 
 
 def decided_status(entity):
@@ -480,14 +501,7 @@ class AIWebhook(BaseHTTPRequestHandler):
             self.send_error(502, "Could not generate summary with Groq")
             return
 
-        entity = {
-            "id": f"urn:ngsi-ld:DiscussionSummary:{uuid4()}",
-            "type": "DiscussionSummary",
-            "municipality": {"type": "Relationship", "object": next(iter(municipalities))},
-            "scope": {"type": "Property", "value": "inter" if len(municipalities) > 1 else "intra"},
-            "summary": {"type": "Property", "value": summary},
-            "@context": CONTEXT_URL,
-        }
+        entity = build_discussion_summary(municipalities, summary)
         body = json.dumps(entity, ensure_ascii=False).encode("utf-8")
         try:
             request = Request(
