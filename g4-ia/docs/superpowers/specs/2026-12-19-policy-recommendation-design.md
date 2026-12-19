@@ -66,14 +66,25 @@ Vindas do contrato, do ambiente e do que foi verificado na prática em 19/12:
   fisicamente no Orion Metro; com `local=true` volta vazio. O `sync_citizen_reports`
   atual usa `local=true` ([webhook.py:193](../../../webhook.py)), o que impede o G4
   de enxergar os outros municípios. Esse parâmetro sai.
-- **`scope` não sobrevive ao Orion-LD.** Ver "Pendência bloqueante" abaixo.
+- **`scope` não sobrevive ao Orion-LD.** Ver "O diagnóstico" abaixo.
 - **Trânsito é estado, não evento.** O G2 reescreve as mesmas entidades
   (`urn:ngsi-ld:TrafficFlowObserved:Natal:BR101`) a cada 5 segundos. Subscrição
   nesses tipos gera notificação a cada ciclo, por entidade.
 - **Codespace.** Endpoint de notificação precisa de URL pública. Consulta (GET)
   não precisa. Isso favorece consultar em vez de assinar para os tipos do G2.
 
-## Pendência bloqueante · o atributo `scope`
+## Decidido · o atributo de escopo é `scopeLevel`
+
+**19/12:** o professor aprovou manter `scopeLevel`, para o dado não se perder.
+O G4 publica assim desde a primeira versão, então não há mudança de código.
+Permanece em aberto, do lado dos outros grupos: o `contrato/` ainda declara
+`scope` (nos dois schemas e no `context.jsonld`), e o G5 ainda lê `scope`.
+Enquanto isso não acompanhar, as entidades do G4 não validam contra o schema
+e o cockpit segue deduzindo o escopo por `affectedMunicipalities`.
+
+O diagnóstico que levou a essa decisão fica registrado abaixo.
+
+## O diagnóstico · por que não dá para usar `scope`
 
 Verificado contra Orion-LD 1.14.0 em 19/12, no ambiente local:
 
