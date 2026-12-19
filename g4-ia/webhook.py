@@ -9,14 +9,25 @@ from pathlib import Path
 from threading import Thread
 from time import sleep
 from urllib.error import HTTPError
-from urllib.parse import quote, urlencode
+from urllib.parse import quote
 from urllib.request import Request, urlopen
 from uuid import uuid4
+
+import recommendation
+from correlation import correlate
+from orion import (
+    CONTEXT_URL, broker_items, broker_request, collect, get_entity, upsert_entity,
+)
+from recommendation import build_entity, recommendation_id, write_summary
 
 
 DB_PATH = Path(os.environ.get("G4_DB_PATH", Path(__file__).with_name("entities.sqlite")))
 GROQ_MODEL = "openai/gpt-oss-120b"
-CONTEXT_URL = "http://g1-context/context.jsonld"
+CORRELATION_TYPES = ("Alert", "TrafficFlowObserved", "CitizenReport")
+# o contrato dá o status da recomendação ao G5: nunca reescrever numa republicação
+G5_OWNED_ATTRIBUTES = (
+    "status", "citizenResponse", "reviewedBy", "reviewedAt", "rejectionReason",
+)
 CITIZEN_REPORT_TYPES = ("CitizenReport", "https://uri.fala-grande-natal.br/CitizenReport")
 LOGGER = logging.getLogger("g4-ia")
 CREATE_TABLE = """
@@ -93,47 +104,6 @@ def prepare_database():
         """)
 
 
-def broker_request(broker_uri, tenant, path, *, method="GET", payload=None):
-    headers = {
-        "NGSILD-Tenant": tenant,
-        "Accept": "application/ld+json",
-        "User-Agent": "g4-ia/1.0",
-    }
-    data = None
-    if payload is not None:
-        headers["Content-Type"] = "application/ld+json"
-        data = json.dumps(payload).encode("utf-8")
-    else:
-        headers["Link"] = (
-            f'<{CONTEXT_URL}>; rel="http://www.w3.org/ns/json-ld#context"; '
-            'type="application/ld+json"'
-        )
-    request = Request(
-        f"{broker_uri.rstrip('/')}/ngsi-ld/v1/{path}",
-        data=data, headers=headers, method=method,
-    )
-    with urlopen(request, timeout=30) as response:
-        if method == "GET":
-            return json.load(response)
-        expected_status = 201 if method == "POST" else 204
-        if response.status != expected_status:
-            raise ValueError(f"Unexpected Orion-LD status: {response.status}")
-
-
-def broker_items(broker_uri, tenant, resource, **filters):
-    limit = 100
-    offset = 0
-    while True:
-        query = urlencode({**filters, "limit": limit, "offset": offset})
-        page = broker_request(broker_uri, tenant, f"{resource}?{query}")
-        if not isinstance(page, list) or not all(isinstance(item, dict) for item in page):
-            raise ValueError("Orion-LD did not return a list of objects")
-        yield from page
-        if len(page) < limit:
-            break
-        offset += len(page)
-
-
 def write_subscription(broker_uri, tenant, path, method, payload):
     try:
         broker_request(broker_uri, tenant, path, method=method, payload=payload)
@@ -190,7 +160,7 @@ def ensure_subscription(broker_uri, tenant, endpoint):
 
 def sync_citizen_reports(broker_uri, tenant):
     entities = list(broker_items(
-        broker_uri, tenant, "entities", type="CitizenReport", options="sysAttrs", local="true",
+        broker_uri, tenant, "entities", type="CitizenReport", options="sysAttrs",
     ))
     imported_at = datetime.now(timezone.utc).isoformat()
     imported = 0
@@ -232,6 +202,104 @@ def startup_sync(broker_uri, tenant, endpoint):
         else:
             LOGGER.info("Sincronização inicial concluída: %s", result)
             return
+
+
+def utc_now():
+    return datetime.now(timezone.utc)
+
+
+def build_discussion_summary(municipalities, summary):
+    """Monta a síntese. O escopo sai sob `recommendation.SCOPE_ATTRIBUTE`.
+
+    Nunca sob `scope`: é palavra reservada do NGSI-LD e o Orion-LD descarta o
+    atributo em silêncio, respondendo 201 como se tivesse gravado.
+    """
+    municipalities = list(municipalities)
+    return {
+        "id": f"urn:ngsi-ld:DiscussionSummary:{uuid4()}",
+        "type": "DiscussionSummary",
+        "municipality": {"type": "Relationship", "object": municipalities[0]},
+        recommendation.SCOPE_ATTRIBUTE: {
+            "type": "Property",
+            "value": "inter" if len(municipalities) > 1 else "intra",
+        },
+        "summary": {"type": "Property", "value": summary},
+        "@context": CONTEXT_URL,
+    }
+
+
+def decided_status(entity):
+    """Status já decidido pelo gestor (`aprovada`/`rejeitada`), senão `None`."""
+    status = report_attribute(entity, "status", "value")
+    return status if status and status != "emAnalise" else None
+
+
+def parse_tenants(raw, default_broker_uri):
+    """`natal,parnamirim@http://metro:1026` -> [(tenant, broker_uri), ...].
+
+    A escrita precisa ir ao broker dono do tenant: a federação do G1 resolve
+    leitura, mas não garante que uma criação seja encaminhada.
+    """
+    tenants = []
+    for entry in (raw or "").split(","):
+        tenant, _, broker = entry.strip().partition("@")
+        tenant = tenant.strip()
+        if tenant:
+            tenants.append((tenant, broker.strip() or default_broker_uri))
+    return tenants
+
+
+def tenant_of(municipality_urn, tenants):
+    """Tenant dono do município, casando pelo último segmento do URN."""
+    slug = (municipality_urn or "").rsplit(":", 1)[-1].lower()
+    for tenant, broker_uri in tenants:
+        if tenant.lower() == slug:
+            return tenant, broker_uri
+    return tenants[0] if tenants else (None, None)
+
+
+def publish_recommendations(broker_uri, tenants, groq_api_key, *, now=None,
+                            window_minutes=None, min_reports=None,
+                            speed_threshold=None):
+    now = now or utc_now()
+    window = window_minutes or int(os.environ.get("CORRELATION_WINDOW_MINUTES", "30"))
+    entities = collect(broker_uri, [t for t, _ in tenants], list(CORRELATION_TYPES))
+    candidates = correlate(
+        entities,
+        now=now,
+        window_minutes=window,
+        speed_threshold=speed_threshold
+        or float(os.environ.get("CORRELATION_SPEED_THRESHOLD", "20")),
+        min_reports=min_reports
+        or int(os.environ.get("CORRELATION_MIN_REPORTS", "2")),
+    )
+
+    published = []
+    preserved = []
+    for candidate in candidates:
+        entity_id = recommendation_id(candidate, now, window)
+        tenant, target_uri = tenant_of(candidate.municipality, tenants)
+
+        # decidida pelo gestor é decidida: a evidência que embasou a decisão
+        # não pode mudar debaixo dela numa republicação
+        existing = get_entity(target_uri, tenant, entity_id)
+        if existing and decided_status(existing):
+            LOGGER.info("%s já decidida (%s): preservada", entity_id,
+                        decided_status(existing))
+            preserved.append(entity_id)
+            continue
+
+        summary, model = write_summary(candidate, groq_api_key)
+        entity = build_entity(
+            candidate, summary, now=now, window_minutes=window, model=model
+        )
+        upsert_entity(target_uri, tenant, entity, patch_exclude=G5_OWNED_ATTRIBUTES)
+        published.append(entity["id"])
+    return {
+        "candidatos": len(candidates),
+        "publicadas": published,
+        "preservadas": preserved,
+    }
 
 
 def report_attribute(report, name, key):
@@ -286,6 +354,7 @@ class AIWebhook(BaseHTTPRequestHandler):
     groq_api_key = ""
     broker_uri = ""
     broker_tenant = "natal"
+    broker_tenants = []
 
     def do_POST(self):
         if self.path == "/sync":
@@ -294,6 +363,10 @@ class AIWebhook(BaseHTTPRequestHandler):
 
         if self.path == "/discussion-summary":
             self.generate_discussion_summary()
+            return
+
+        if self.path == "/policy-recommendation":
+            self.generate_policy_recommendation()
             return
 
         if self.path != "/notify":
@@ -365,6 +438,32 @@ class AIWebhook(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(body)
 
+    def generate_policy_recommendation(self):
+        if not self.broker_uri or not self.broker_tenants:
+            self.send_error(503, "Orion-LD broker or tenants are not configured")
+            return
+        try:
+            result = publish_recommendations(
+                self.broker_uri, self.broker_tenants, self.groq_api_key
+            )
+        except (OSError, ValueError, KeyError, TypeError) as error:
+            self.log_error("Policy recommendation failed: %s", type(error).__name__)
+            self.send_error(502, "Could not publish recommendations to Orion-LD")
+            return
+
+        # 404 é ausência de candidato; candidato preservado por já ter sido
+        # decidido pelo gestor continua sendo um resultado bem-sucedido
+        if not result["candidatos"]:
+            self.send_error(404, "No correlated candidate in the current window")
+            return
+
+        body = json.dumps(result, ensure_ascii=False).encode("utf-8")
+        self.send_response(200)
+        self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
     def generate_discussion_summary(self):
         try:
             reports = recent_citizen_reports()
@@ -402,14 +501,7 @@ class AIWebhook(BaseHTTPRequestHandler):
             self.send_error(502, "Could not generate summary with Groq")
             return
 
-        entity = {
-            "id": f"urn:ngsi-ld:DiscussionSummary:{uuid4()}",
-            "type": "DiscussionSummary",
-            "municipality": {"type": "Relationship", "object": next(iter(municipalities))},
-            "scope": {"type": "Property", "value": "inter" if len(municipalities) > 1 else "intra"},
-            "summary": {"type": "Property", "value": summary},
-            "@context": CONTEXT_URL,
-        }
+        entity = build_discussion_summary(municipalities, summary)
         body = json.dumps(entity, ensure_ascii=False).encode("utf-8")
         try:
             request = Request(
@@ -447,6 +539,9 @@ if __name__ == "__main__":
     AIWebhook.groq_api_key = load_setting("GROQ_API_KEY")
     AIWebhook.broker_uri = load_setting("BROKER_URI")
     AIWebhook.broker_tenant = load_setting("BROKER_TENANT", "natal")
+    AIWebhook.broker_tenants = parse_tenants(
+        load_setting("BROKER_TENANTS", AIWebhook.broker_tenant), AIWebhook.broker_uri
+    )
     endpoint = load_setting("AI_WEBHOOK_URI")
     with ThreadingHTTPServer(("0.0.0.0", 8004), AIWebhook) as server:
         if AIWebhook.broker_uri and AIWebhook.broker_tenant and endpoint:

@@ -1,13 +1,14 @@
 # G4 · IA
 
 Crie o `.env` a partir de `.env.example` e configure `GROQ_API_KEY`,
-`BROKER_URI`, `BROKER_TENANT` e `AI_WEBHOOK_URI`.
+`BROKER_URI`, `BROKER_TENANT`, `BROKER_TENANTS` e `AI_WEBHOOK_URI`.
 
 ```sh
 cd g4-ia
 docker compose up -d
 curl -fsS -X POST http://localhost:8004/sync
 curl -fsS -X POST http://localhost:8004/discussion-summary
+curl -fsS -X POST http://localhost:8004/policy-recommendation
 ```
 
 Ao subir, o G4 garante a inscrição de `CitizenReport` e importa os relatos
@@ -18,13 +19,78 @@ No teste ao vivo, `createdAt` veio tanto no sync quanto na notificação.
 `POST /discussion-summary` resume até 10 relatos recentes com
 `openai/gpt-oss-120b` e publica o resultado no Orion-LD.
 
+## Recomendações de política
+
+`POST /policy-recommendation` lê `Alert` e `TrafficFlowObserved` (G2) e
+`CitizenReport` (G3) nos tenants de `BROKER_TENANTS`, correlaciona por corredor
+viário e publica `PolicyRecommendation` com `status: emAnalise` para o G5.
+Responde `{"candidatos": N, "publicadas": [ids], "preservadas": [ids]}`, ou
+`404` quando nada se correlaciona na janela. Recomendação que o gestor já
+aprovou ou rejeitou entra em `preservadas` e não é reescrita: a evidência que
+embasou a decisão não pode mudar depois dela.
+
+A regra exige, no mesmo corredor e na mesma janela: um alerta de trânsito, fluxo
+congestionado (ou abaixo de `CORRELATION_SPEED_THRESHOLD`) e pelo menos
+`CORRELATION_MIN_REPORTS` relatos ligados ao trecho. As evidências publicadas
+são montadas dos valores das próprias entidades — o Groq só redige o `summary`,
+e sem ele a recomendação sai com um texto derivado das evidências.
+
+O id é determinístico por corredor e janela, então chamar duas vezes na mesma
+janela atualiza a entidade em vez de duplicar.
+
+### Verificação ponta a ponta (19/12)
+
+Contra o `g1-core` e o `g2-transito` rodando local, com o cenário
+`br101_crisis` ativo e relatos nos dois municípios:
+
+- `POST /policy-recommendation` → `200`, uma recomendação `inter` publicada.
+- A entidade relida do Orion traz `scopeLevel: inter`, `evidence` como lista de
+  cinco itens e `status: emAnalise`.
+- `sourceReports` trouxe só os cinco relatos da BR-101; os de saúde, segurança
+  e o da Av. Prudente de Morais ficaram de fora.
+- Chamar duas vezes na mesma janela manteve **uma** entidade, só avançando o
+  `modifiedAt`.
+- Com o G2 em `scenario/normal` (sem alerta), a rota responde `404` — a regra
+  depende do dado, não do relógio.
+- Sem `GROQ_API_KEY`, a recomendação sai com `summary` montado das evidências e
+  `llmModel: fallback`.
+- Depois de o gestor decidir pelo G5, republicar na mesma janela **não** toca
+  na recomendação: ela volta em `preservadas`, e o texto e as evidências que
+  embasaram a decisão ficam congelados.
+- Com `GROQ_API_KEY` válida, o `summary` sai escrito pelo modelo e `llmModel`
+  vira `openai/gpt-oss-120b`.
+
+### `scope` virou `scopeLevel`
+
+`scope` é palavra reservada do NGSI-LD: o Orion-LD responde `201` e **descarta o
+atributo em silêncio**. Por isso o escopo (`intra`/`inter`) é publicado sob o
+nome de `SCOPE_ATTRIBUTE`, com `scopeLevel` como padrão — nas **duas**
+entidades que o G4 publica, `DiscussionSummary` e `PolicyRecommendation`.
+Decisão aprovada pelo professor em 19/12. O diagnóstico completo
+está em
+[docs/superpowers/specs/2026-12-19-policy-recommendation-design.md](docs/superpowers/specs/2026-12-19-policy-recommendation-design.md).
+
+### Tenants e brokers
+
+`BROKER_TENANTS` aceita `tenant` ou `tenant@uri`. O padrão cobre os **cinco**
+municípios da Grande Natal (Natal no `orion-natal`; Parnamirim, São Gonçalo,
+Macaíba e Extremoz no `orion-metro`) — a recomendação pode nascer em qualquer
+um deles, não só em Natal. A leitura funciona a partir de
+um broker só, porque o G1 federa os brokers; a escrita precisa ir ao broker dono
+do tenant, daí a forma com `@`.
+
+## Scripts e testes
+
 ```sh
 ./subscribe.sh CitizenReport
 ./list-subscriptions.sh
 ./list-entities.sh DiscussionSummary
 ./publish-entity.sh "$(cat entidade.json)"
+
+python3 -m unittest discover -v   # de dentro de g4-ia/
 ```
 
 Os scripts usam o `.env` para argumentos omitidos. `CitizenReport` é o tipo,
 cada relato com ID próprio é uma entidade e a inscrição define quais entidades
-o Orion-LD envia ao webhook.
+o Orion-LD envia ao webhook. Os testes não usam rede e não precisam de
+dependência nenhuma além da biblioteca padrão.
