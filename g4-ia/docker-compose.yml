@@ -9,7 +9,8 @@ services:
       BROKER_TENANT: ${BROKER_TENANT:-natal}
       AI_WEBHOOK_URI: ${AI_WEBHOOK_URI:-}
     volumes:
-      - ./webhook.py:/app/webhook.py:ro
+      # o módulo virou vários arquivos: webhook.py importa orion.py e os demais
+      - ./:/app:ro
       - g4-data:/data
     networks:
       - fala-g1

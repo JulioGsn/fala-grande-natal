@@ -9,14 +9,15 @@ from pathlib import Path
 from threading import Thread
 from time import sleep
 from urllib.error import HTTPError
-from urllib.parse import quote, urlencode
+from urllib.parse import quote
 from urllib.request import Request, urlopen
 from uuid import uuid4
+
+from orion import CONTEXT_URL, broker_items, broker_request
 
 
 DB_PATH = Path(os.environ.get("G4_DB_PATH", Path(__file__).with_name("entities.sqlite")))
 GROQ_MODEL = "openai/gpt-oss-120b"
-CONTEXT_URL = "http://g1-context/context.jsonld"
 CITIZEN_REPORT_TYPES = ("CitizenReport", "https://uri.fala-grande-natal.br/CitizenReport")
 LOGGER = logging.getLogger("g4-ia")
 CREATE_TABLE = """
@@ -93,47 +94,6 @@ def prepare_database():
         """)
 
 
-def broker_request(broker_uri, tenant, path, *, method="GET", payload=None):
-    headers = {
-        "NGSILD-Tenant": tenant,
-        "Accept": "application/ld+json",
-        "User-Agent": "g4-ia/1.0",
-    }
-    data = None
-    if payload is not None:
-        headers["Content-Type"] = "application/ld+json"
-        data = json.dumps(payload).encode("utf-8")
-    else:
-        headers["Link"] = (
-            f'<{CONTEXT_URL}>; rel="http://www.w3.org/ns/json-ld#context"; '
-            'type="application/ld+json"'
-        )
-    request = Request(
-        f"{broker_uri.rstrip('/')}/ngsi-ld/v1/{path}",
-        data=data, headers=headers, method=method,
-    )
-    with urlopen(request, timeout=30) as response:
-        if method == "GET":
-            return json.load(response)
-        expected_status = 201 if method == "POST" else 204
-        if response.status != expected_status:
-            raise ValueError(f"Unexpected Orion-LD status: {response.status}")
-
-
-def broker_items(broker_uri, tenant, resource, **filters):
-    limit = 100
-    offset = 0
-    while True:
-        query = urlencode({**filters, "limit": limit, "offset": offset})
-        page = broker_request(broker_uri, tenant, f"{resource}?{query}")
-        if not isinstance(page, list) or not all(isinstance(item, dict) for item in page):
-            raise ValueError("Orion-LD did not return a list of objects")
-        yield from page
-        if len(page) < limit:
-            break
-        offset += len(page)
-
-
 def write_subscription(broker_uri, tenant, path, method, payload):
     try:
         broker_request(broker_uri, tenant, path, method=method, payload=payload)
@@ -190,7 +150,7 @@ def ensure_subscription(broker_uri, tenant, endpoint):
 
 def sync_citizen_reports(broker_uri, tenant):
     entities = list(broker_items(
-        broker_uri, tenant, "entities", type="CitizenReport", options="sysAttrs", local="true",
+        broker_uri, tenant, "entities", type="CitizenReport", options="sysAttrs",
     ))
     imported_at = datetime.now(timezone.utc).isoformat()
     imported = 0
