@@ -158,6 +158,28 @@ class ConfiguracaoTenantsTests(unittest.TestCase):
             [("natal", "http://padrao"), ("parnamirim", "http://metro:1026")],
         )
 
+    def test_os_cinco_municipios_da_grande_natal_mapeiam_para_seus_tenants(self):
+        """O módulo não é de Natal: vale para qualquer município da região."""
+        metro = "http://orion-metro:1026"
+        tenants = webhook.parse_tenants(
+            f"natal,parnamirim@{metro},saogoncalo@{metro},macaiba@{metro},"
+            f"extremoz@{metro}",
+            "http://orion-natal:1026",
+        )
+        esperado = {
+            "Natal": ("natal", "http://orion-natal:1026"),
+            "Parnamirim": ("parnamirim", metro),
+            "SaoGoncalo": ("saogoncalo", metro),
+            "Macaiba": ("macaiba", metro),
+            "Extremoz": ("extremoz", metro),
+        }
+        for slug, alvo in esperado.items():
+            with self.subTest(municipio=slug):
+                self.assertEqual(
+                    webhook.tenant_of(f"urn:ngsi-ld:Municipality:{slug}", tenants),
+                    alvo,
+                )
+
     def test_parse_tenants_ignora_entradas_vazias(self):
         self.assertEqual(
             webhook.parse_tenants(" natal , ,", "http://padrao"),

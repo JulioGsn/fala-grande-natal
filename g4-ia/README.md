@@ -70,7 +70,10 @@ está em
 
 ### Tenants e brokers
 
-`BROKER_TENANTS` aceita `tenant` ou `tenant@uri`. A leitura funciona a partir de
+`BROKER_TENANTS` aceita `tenant` ou `tenant@uri`. O padrão cobre os **cinco**
+municípios da Grande Natal (Natal no `orion-natal`; Parnamirim, São Gonçalo,
+Macaíba e Extremoz no `orion-metro`) — a recomendação pode nascer em qualquer
+um deles, não só em Natal. A leitura funciona a partir de
 um broker só, porque o G1 federa os brokers; a escrita precisa ir ao broker dono
 do tenant, daí a forma com `@`.
 

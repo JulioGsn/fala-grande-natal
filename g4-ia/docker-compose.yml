@@ -7,7 +7,7 @@ services:
       GROQ_API_KEY: ${GROQ_API_KEY:-}
       BROKER_URI: ${BROKER_URI:-}
       BROKER_TENANT: ${BROKER_TENANT:-natal}
-      BROKER_TENANTS: ${BROKER_TENANTS:-natal,parnamirim@http://orion-metro:1026}
+      BROKER_TENANTS: ${BROKER_TENANTS:-natal,parnamirim@http://orion-metro:1026,saogoncalo@http://orion-metro:1026,macaiba@http://orion-metro:1026,extremoz@http://orion-metro:1026}
       AI_WEBHOOK_URI: ${AI_WEBHOOK_URI:-}
       SCOPE_ATTRIBUTE: ${SCOPE_ATTRIBUTE:-scopeLevel}
       CORRELATION_WINDOW_MINUTES: ${CORRELATION_WINDOW_MINUTES:-30}
