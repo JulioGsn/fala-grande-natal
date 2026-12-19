@@ -4,7 +4,7 @@
   "title": "DiscussionSummary",
   "description": "Síntese de debate/relatos. Publica: G4. Consome: G5, G3.",
   "type": "object",
-  "required": ["id", "type", "municipality", "scope", "summary"],
+  "required": ["id", "type", "municipality", "scopeLevel", "summary"],
   "properties": {
     "id": {
       "type": "string",
@@ -24,7 +24,7 @@
         }
       }
     },
-    "scope": {
+    "scopeLevel": {
       "type": "object",
       "required": ["type", "value"],
       "properties": {
