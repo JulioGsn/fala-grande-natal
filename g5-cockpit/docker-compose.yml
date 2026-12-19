@@ -1,0 +1,112 @@
+# =============================================================================
+# Docker Compose do módulo G5 (Cockpit dos Gestores) - Fala, Grande Natal!
+#
+# Padrão: aponta para os brokers Orion-LD do G1 no GitHub Codespace.
+#   cd g5-cockpit && docker compose up -d --build
+#
+# Subir com seed de recomendações demo (prefixo g5-, para testar sem o G4):
+#   cd g5-cockpit && docker compose --profile demo up -d --build
+#
+# Para rodar contra um g1-core LOCAL (rede Docker fala-g1 + Keycloak):
+#   cd g5-cockpit && docker compose -f docker-compose.yml -f docker-compose.local-g1.yml up -d --build
+# =============================================================================
+
+services:
+  g5-api:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    container_name: g5-api
+    ports:
+      - "${G5_API_PORT:-8005}:8005"
+    environment:
+      # --- Brokers NGSI-LD do G1 (padrão: GitHub Codespace) ---
+      BROKERS_CONFIG_PATH: /app/config/brokers.yaml
+      ORION_NATAL_URL: ${ORION_NATAL_URL:-https://redesigned-potato-76vqg5r4x5cg5p-1026.app.github.dev}
+      ORION_METRO_URL: ${ORION_METRO_URL:-https://redesigned-potato-76vqg5r4x5cg5p-1027.app.github.dev}
+      # Mantém http://g1-context/context.jsonld porque quem resolve esse endereço é o Orion dentro do Codespace.
+      NGSILD_CONTEXT_URL: ${NGSILD_CONTEXT_URL:-http://g1-context/context.jsonld}
+      QUANTUMLEAP_URL: ${QUANTUMLEAP_URL:-https://redesigned-potato-76vqg5r4x5cg5p-8668.app.github.dev}
+      ORION_TIMEOUT_SECONDS: ${ORION_TIMEOUT_SECONDS:-15}
+
+      # --- Autenticação OIDC (Keycloak do G1) ---
+      # Padrão false no modo Codespace (onde apenas os brokers Orion foram expostos).
+      # Use docker-compose.local-g1.yml ou AUTH_ENABLED=true quando o Keycloak estiver acessível.
+      AUTH_ENABLED: ${AUTH_ENABLED:-false}
+      KEYCLOAK_INTERNAL_URL: ${KEYCLOAK_INTERNAL_URL:-http://keycloak:8080}
+      KEYCLOAK_PUBLIC_URL: ${KEYCLOAK_PUBLIC_URL:-http://localhost:8080}
+      KEYCLOAK_REALM: ${KEYCLOAK_REALM:-fala-grande-natal}
+      KEYCLOAK_CLIENT_ID: ${KEYCLOAK_CLIENT_ID:-plataforma}
+      KEYCLOAK_REQUIRED_ROLE: ${KEYCLOAK_REQUIRED_ROLE:-user}
+
+      # --- Regras de negócio / auditoria local ---
+      CITIZEN_RESPONSE_MAX_LEN: ${CITIZEN_RESPONSE_MAX_LEN:-400}
+      AUDIT_DB_PATH: /data/audit.db
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:3005,http://localhost:5173,https://urban-space-sniffle-x5v4x99q5j26vrw-3005.app.github.dev}
+
+      # --- Subscriptions NGSI-LD (DiscussionSummary) ---
+      # URL pública do backend G5 para o Orion do Codespace entregar notificações push.
+      G5_PUBLIC_WEBHOOK_URL: ${G5_PUBLIC_WEBHOOK_URL:-https://urban-space-sniffle-x5v4x99q5j26vrw-8005.app.github.dev/api/v1/notifications}
+      G5_AUTO_REGISTER_SUBSCRIPTIONS: ${G5_AUTO_REGISTER_SUBSCRIPTIONS:-true}
+      G5_SUBSCRIPTION_TYPES: ${G5_SUBSCRIPTION_TYPES:-DiscussionSummary}
+    volumes:
+      - g5-audit-data:/data
+    networks:
+      - g5-net
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8005/api/v1/meta')"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+    restart: unless-stopped
+
+  g5-web:
+    build:
+      context: .
+      dockerfile: frontend/Dockerfile
+      args:
+        VITE_API_BASE_URL: /api/v1
+        VITE_KEYCLOAK_URL: ${KEYCLOAK_PUBLIC_URL:-http://localhost:8080}
+        VITE_KEYCLOAK_REALM: ${KEYCLOAK_REALM:-fala-grande-natal}
+        VITE_KEYCLOAK_CLIENT_ID: ${KEYCLOAK_CLIENT_ID:-plataforma}
+        VITE_AUTH_ENABLED: ${AUTH_ENABLED:-false}
+    container_name: g5-web
+    depends_on:
+      g5-api:
+        condition: service_healthy
+    ports:
+      - "${G5_WEB_PORT:-3005}:80"
+    networks:
+      - g5-net
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1/healthz"]
+      interval: 10s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+
+  # Utilitário opcional para testar a fila de aprovação sem esperar o G4
+  g5-demo-seed:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    container_name: g5-demo-seed
+    profiles: ["demo"]
+    command: ["python", "-m", "app.scripts.seed_demo_recommendations"]
+    environment:
+      BROKERS_CONFIG_PATH: /app/config/brokers.yaml
+      ORION_NATAL_URL: ${ORION_NATAL_URL:-https://redesigned-potato-76vqg5r4x5cg5p-1026.app.github.dev}
+      ORION_METRO_URL: ${ORION_METRO_URL:-https://redesigned-potato-76vqg5r4x5cg5p-1027.app.github.dev}
+      NGSILD_CONTEXT_URL: ${NGSILD_CONTEXT_URL:-http://g1-context/context.jsonld}
+      ORION_TIMEOUT_SECONDS: ${ORION_TIMEOUT_SECONDS:-15}
+    networks:
+      - g5-net
+    restart: "no"
+
+networks:
+  g5-net:
+    name: fala-g5
+
+volumes:
+  g5-audit-data:

@@ -1,0 +1,50 @@
+# =============================================================================
+# Tabela de roteamento dos brokers NGSI-LD do G1 para o G5 (Cockpit)
+#   - Padrão: ambiente compartilhado do G1 no GitHub Codespace
+#     * Broker Natal: https://redesigned-potato-76vqg5r4x5cg5p-1026.app.github.dev
+#     * Broker Metro: https://redesigned-potato-76vqg5r4x5cg5p-1027.app.github.dev
+#   - Podem ser sobrescritos pelas env vars ORION_NATAL_URL / ORION_METRO_URL
+#     (ex.: ao usar docker-compose.local-g1.yml com g1-core local).
+# Centroides alinhados a g1-core/seed/app.py
+# =============================================================================
+
+municipalities:
+  natal:
+    name: "Natal"
+    slug: "Natal"
+    broker_role: "natal"
+    broker_url: "https://redesigned-potato-76vqg5r4x5cg5p-1026.app.github.dev"
+    tenant: "natal"
+    center: [-35.209, -5.795]
+
+  parnamirim:
+    name: "Parnamirim"
+    slug: "Parnamirim"
+    broker_role: "metro"
+    broker_url: "https://redesigned-potato-76vqg5r4x5cg5p-1027.app.github.dev"
+    tenant: "parnamirim"
+    center: [-35.263, -5.916]
+
+  saogoncalo:
+    name: "São Gonçalo do Amarante"
+    slug: "SaoGoncalo"
+    broker_role: "metro"
+    broker_url: "https://redesigned-potato-76vqg5r4x5cg5p-1027.app.github.dev"
+    tenant: "saogoncalo"
+    center: [-35.329, -5.783]
+
+  macaiba:
+    name: "Macaíba"
+    slug: "Macaiba"
+    broker_role: "metro"
+    broker_url: "https://redesigned-potato-76vqg5r4x5cg5p-1027.app.github.dev"
+    tenant: "macaiba"
+    center: [-35.354, -5.858]
+
+  extremoz:
+    name: "Extremoz"
+    slug: "Extremoz"
+    broker_role: "metro"
+    broker_url: "https://redesigned-potato-76vqg5r4x5cg5p-1027.app.github.dev"
+    tenant: "extremoz"
+    center: [-35.307, -5.707]
