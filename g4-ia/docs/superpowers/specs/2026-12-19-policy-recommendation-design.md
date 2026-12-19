@@ -106,15 +106,17 @@ Consequências:
 - O G5 filtra por `scope` e entrega "painel separado por escopo local e regional"
   (slide 11). Com dado do G4, esse filtro nunca vai funcionar.
 
-Isso é problema de contrato, e o contrato é do G1, com o G5 consumindo. **Não é
-decisão do G4 sozinho.** Precisa ir para a turma antes de a implementação fechar.
-Enquanto não se decide, o G4 publica com **`scopeLevel`**, por variável de
-ambiente (`SCOPE_ATTRIBUTE`), para que renomear depois seja mudar uma linha.
-Escolhido assim: serve às duas entidades (`policyScope` ficaria errado no
-`DiscussionSummary`), segue o camelCase em inglês do resto do contrato e não
-colide com palavra reservada. Verificado em 19/12 que sobrevive ao Orion e que
-`q=scopeLevel=="inter"` filtra — inclusive sem estar no `context.jsonld`, o que
-desbloqueia o G4 antes da resposta do G1.
+O G4 publica com **`scopeLevel`**, por variável de ambiente (`SCOPE_ATTRIBUTE`),
+decisão aprovada pelo professor em 19/12. Escolhido assim: serve às duas
+entidades (`policyScope` ficaria errado no `DiscussionSummary`), segue o
+camelCase em inglês do resto do contrato e não colide com palavra reservada.
+Verificado que sobrevive ao Orion e que `q=scopeLevel=="inter"` filtra —
+inclusive sem estar no `context.jsonld`, o que desbloqueou o G4 sem depender
+da atualização do contrato.
+
+Também verificado no MongoDB: a entidade criada com escopo nativo
+(`"scope": "/inter"`) não guarda campo `scope` nenhum no documento. O Orion
+descarta na entrada, antes de persistir — não é caso de gravar e não devolver.
 
 ## Abordagens consideradas
 
