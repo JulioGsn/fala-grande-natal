@@ -97,7 +97,13 @@ Consequências:
 
 Isso é problema de contrato, e o contrato é do G1, com o G5 consumindo. **Não é
 decisão do G4 sozinho.** Precisa ir para a turma antes de a implementação fechar.
-Enquanto não se decide, o desenho abaixo chama o atributo de `<ATRIBUTO-DE-ESCOPO>`.
+Enquanto não se decide, o G4 publica com **`scopeLevel`**, por variável de
+ambiente (`SCOPE_ATTRIBUTE`), para que renomear depois seja mudar uma linha.
+Escolhido assim: serve às duas entidades (`policyScope` ficaria errado no
+`DiscussionSummary`), segue o camelCase em inglês do resto do contrato e não
+colide com palavra reservada. Verificado em 19/12 que sobrevive ao Orion e que
+`q=scopeLevel=="inter"` filtra — inclusive sem estar no `context.jsonld`, o que
+desbloqueia o G4 antes da resposta do G1.
 
 ## Abordagens consideradas
 
@@ -184,7 +190,7 @@ montado em 19/12, a Av. Prudente de Morais tem alerta ausente e fluxo a 42,5 km/
 então o relato do semáforo não entra na recomendação da BR-101; os relatos de
 saúde e segurança também ficam de fora.
 
-- escopo (`<ATRIBUTO-DE-ESCOPO>`): `inter` se as entidades casadas envolvem mais de um `Municipality`,
+- escopo (`scopeLevel`): `inter` se as entidades casadas envolvem mais de um `Municipality`,
   senão `intra`.
 - `municipality`: o município do alerta mais severo (origem da ocorrência).
 - `affectedMunicipalities`: todos os municípios envolvidos.
