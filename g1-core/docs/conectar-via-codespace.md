@@ -8,7 +8,7 @@ Em sessões de integração combinadas, o G1 sobe o core num GitHub Codespace e 
 | Orion Metro | `https://<codespace>-1027.app.github.dev` | `parnamirim`, `saogoncalo`, `macaiba`, `extremoz` |
 | Contrato (só leitura) | `https://<codespace>-8008.app.github.dev/context.jsonld` | — |
 
-O `<codespace>` vem na mensagem do G1.
+O `<codespace>` vem na mensagem do G1. As URLs da sessão atual estão no [README da raiz](../../README.md#sessões-de-integração-codespace-do-g1).
 
 ## O que muda no seu módulo
 
@@ -17,10 +17,12 @@ Principalmente o endereço do broker. Tenants, headers e payloads continuam igua
 - `http://orion-natal:1026` (ou `localhost:1026`) → URL do Orion Natal
 - `http://orion-metro:1026` (ou `localhost:1027`) → URL do Orion Metro
 
-Mais dois pontos:
+Mais três pontos:
 
 - **Rede `fala-g1`:** se o `docker-compose.yml` do seu módulo usa a rede externa `fala-g1` e o core do G1 não está rodando na sua máquina, crie a rede uma vez: `docker network create fala-g1`.
 - **Subscriptions e notificações:** o Orion roda no Codespace do G1, então o endpoint de notificação de uma subscription precisa ser uma URL pública, acessível pela internet (ex.: uma porta pública do seu próprio Codespace). `localhost` ou nome de container não funcionam. Use ids próprios nessas subscriptions.
+
+- **HTTPS e CA própria:** as URLs do Codespace usam certificado público. Se o seu módulo troca as CAs confiáveis por uma CA local (ex.: `REQUESTS_CA_BUNDLE` apontando só para o `ca.crt` de um ambiente de teste), a chamada ao Orion falha com `SSLError`. Aponte para um bundle com as CAs do sistema mais a sua.
 
 **O `Link` e o `@context` não mudam:** continuem com `http://g1-context/context.jsonld`. Quem baixa esse arquivo é o Orion, que roda dentro do Codespace do G1 e enxerga `g1-context`. A URL pública da porta 8008 serve só para vocês lerem o contrato.
 
