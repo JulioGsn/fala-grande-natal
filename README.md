@@ -1,33 +1,225 @@
 # Fala, Grande Natal!
 
-Projeto final da disciplina (PPGTI / UFRN). Cada pasta é um grupo. Os grupos não se chamam entre si: leem e escrevem no Orion-LD.
+Plataforma FIWARE em que o cidadão relata um problema da cidade numa rede social aberta e recebe ali mesmo a resposta da gestão. Cobre Natal, Parnamirim, São Gonçalo do Amarante, Macaíba e Extremoz.
 
-## Pastas
+Projeto final da disciplina Engenharia de Software 3 (PPGTI / UFRN), feito por cinco grupos. Cada pasta é um grupo.
 
-| Pasta | Grupo | O que tem |
+**Regra de ouro:** nenhum grupo chama outro diretamente. Todos leem e escrevem no **Orion-LD**, em NGSI-LD.
+
+![Como os grupos se comunicam: o Orion-LD fica no centro. O G2 publica ônibus, fluxo e alertas. O G3 publica relatos e recebe as recomendações aprovadas. O G4 lê os dados e publica síntese e recomendação. O G5 mostra tudo ao gestor e publica a decisão e o texto da resposta.](docs/imagens/fluxo-orion.svg)
+
+**Nesta página:** [a demo](#a-demo-crise-na-br-101) · [os grupos](#o-que-cada-grupo-faz) · [subir tudo local](#subir-a-stack-inteira-local) · [usar o Orion na nuvem](#subir-só-o-seu-grupo-com-o-orion-na-nuvem) · [conectar no Orion](#como-conectar-no-orion) · [contribuir](#como-contribuir-fork--pr)
+
+## A demo: crise na BR-101
+
+1. O **G2** publica o alerta de um acidente entre Parnamirim e Natal.
+2. Cidadãos postam no Mastodon com `#transito`, e o **G3** transforma cada post em `CitizenReport`.
+3. O **G4** resume os relatos, cruza com o trânsito e propõe uma ação (`PolicyRecommendation`).
+4. No cockpit do **G5**, o gestor aprova e escreve a resposta ao cidadão.
+5. O **G3** publica a resposta nas contas oficiais e nos posts de quem relatou.
+
+Nada chega ao cidadão sem a aprovação do gestor, e os relatos vão para o Orion sem identificar o autor.
+
+## O que cada grupo faz
+
+| Grupo | Pasta | O que faz | Publica no Orion | Tecnologia |
+|---|---|---|---|---|
+| **G1** · Core | [`g1-core/`](g1-core/) | Mantém os brokers, o histórico, o login e o contrato de dados | `Municipality`, `RoadSegment`, `WeatherObserved` | Orion-LD, QuantumLeap, CrateDB, Keycloak |
+| **G2** · Trânsito | [`g2-transito/`](g2-transito/) | Simula ônibus, fluxo e acidentes | `GtfsRoute`, `GtfsStop`, `Vehicle`, `TrafficFlowObserved`, `Alert` | Python, FastAPI |
+| **G3** · Fediverso | [`g3-fediverso/`](g3-fediverso/) | Traz os relatos do Mastodon e leva a resposta de volta | `CitizenReport` | Mastodon, Python |
+| **G4** · IA | [`g4-ia/`](g4-ia/) | Resume os relatos e propõe ações | `DiscussionSummary`, `PolicyRecommendation` | Python, LLM pela Groq |
+| **G5** · Cockpit | [`g5-cockpit/`](g5-cockpit/) | Mostra mapa, indicadores e a fila de aprovação | `status` e `citizenResponse` da `PolicyRecommendation` | React, Leaflet, FastAPI |
+
+**Situação em 19/12/2026:** o G4 já publica a `DiscussionSummary`, mas ainda não a `PolicyRecommendation`. Até lá, o G5 tem recomendações de exemplo para testar a fila.
+
+O contrato fica em [`contrato/`](contrato/): quem publica e quem consome cada tipo ([`publica-consome.md`](contrato/publica-consome.md)), os [`schemas/`](contrato/schemas/) e o [`context.jsonld`](contrato/context.jsonld).
+
+## Subir a stack inteira local
+
+**Você precisa de:** Docker com Compose, Git, `openssl`, pelo menos 8 GB de memória para o Docker e uma chave da [Groq](https://console.groq.com/keys) para o G4.
+
+Suba **o G1 primeiro**: ele cria a rede Docker `fala-g1`, que os outros usam. Cada bloco abaixo parte da raiz do repositório.
+
+### 1. G1 · Core
+
+```bash
+cd g1-core
+docker compose up -d --build
+docker compose logs -f seed     # espere SEED_OK e saia com Ctrl+C
+./scripts/verify.sh             # termina em VERIFY_OK
+```
+
+### 2. G2 · Trânsito
+
+```bash
+cd g2-transito
+docker compose up -d --build
+```
+
+### 3. G3 · Fediverso
+
+Só na primeira vez, crie certificados, contas e tokens:
+
+```bash
+cd g3-fediverso
+./scripts/01-certs.sh
+./scripts/03-bootstrap.sh
+echo '127.0.0.1 natal.fala.test parnamirim.fala.test' | sudo tee -a /etc/hosts
+```
+
+Sempre:
+
+```bash
+cd g3-fediverso
+docker compose --profile ponte up -d --build
+```
+
+### 4. G4 · IA
+
+Só na primeira vez, rode `cp .env.example .env` em `g4-ia/` e preencha `GROQ_API_KEY`. Os outros valores já servem para o ambiente local. Cada instância atende um tenant, e o padrão é `natal`.
+
+```bash
+cd g4-ia
+docker compose up -d
+```
+
+### 5. G5 · Cockpit
+
+O segundo arquivo aponta o cockpit para o G1 local. **Sem ele, o G5 usa o Orion da nuvem.**
+
+```bash
+cd g5-cockpit
+docker compose -f docker-compose.yml -f docker-compose.local-g1.yml up -d --build
+```
+
+### Onde abrir
+
+| O quê | Endereço | Acesso |
 |---|---|---|
-| `g1-core/` | G1 | Brokers, QuantumLeap, Keycloak, context (`:8008`) |
-| `g2-transito/` | G2 | Trânsito e transporte |
-| `g3-fediverso/` | G3 | Fediverso / relatos |
-| `g4-ia/` | G4 | Agentes de IA |
-| `g5-cockpit/` | G5 | Cockpit dos gestores |
-| `contrato/` | G1 | `@context`, schemas e tabela de quem publica o quê |
+| Cockpit (G5) | http://localhost:3005 | `demo` / `demo` |
+| Painel do trânsito (G2) | http://localhost:8002 | livre |
+| Mastodon de Natal e de Parnamirim (G3) | https://natal.fala.test e https://parnamirim.fala.test | `g3-fediverso/credenciais/senhas.txt` |
+| E-mails do Mastodon (G3) | http://localhost:8025 | livre |
+| Keycloak (G1) | http://localhost:8080 | `admin` / `admin` |
+| `@context` (G1) | http://localhost:8008/context.jsonld | livre |
 
-## Como contribuir (fork + PR)
+O navegador vai avisar sobre o certificado do Mastodon, que é local. Aceite o aviso ou importe `g3-fediverso/certs/ca.crt`.
 
-Vale para **G2, G3, G4 e G5**. Repo central (G1): [raduanoliveira/fala-grande-natal](https://github.com/raduanoliveira/fala-grande-natal).
+O Orion (`:1026` e `:1027`), o QuantumLeap (`:8668`) e o G4 (`:8004`) só têm API.
 
-1. Faça um **fork** do repositório.
-2. Trabalhe só na pasta do seu grupo (`g2-transito/`, `g3-fediverso/`, …). Pode criar, apagar e reorganizar arquivos **dessa pasta** (incluindo o `README.md` vazio). Não mexa na pasta de outro grupo.
-3. `contrato/` e `g1-core/`: só o G1 altera (ou via PR combinado). Pedido de schema/`@context`/tenant vai no Docs.
-4. README da raiz: não reescreva no PR do seu grupo; se precisar de trecho novo (link, aviso), peçam ao G1 ou abram PR só com esse ajuste, sem misturar com o código do módulo.
-5. Abra um **Pull Request** do seu fork para `main` deste repo.
+### Rodar a demo
 
-Assim cada grupo integra sem commit direto no `main` e sem sobrescrever o código dos outros.
+```bash
+# Crise no G2 e posts dos cidadãos
+cd g3-fediverso
+docker compose --profile demo run --rm simulador
+
+# Síntese do G4
+curl -fsS -X POST http://localhost:8004/sync
+curl -fsS -X POST http://localhost:8004/discussion-summary
+
+# Recomendações de exemplo, enquanto o G4 não publica as dele
+cd ../g5-cockpit
+docker compose -f docker-compose.yml -f docker-compose.local-g1.yml run --rm g5-demo-seed
+```
+
+Aprove uma recomendação no cockpit, escrevendo a resposta. Depois, em `g3-fediverso/`:
+
+```bash
+docker compose --profile devolutiva run --rm devolutiva                        # mostra o que seria postado
+docker compose --profile devolutiva run --rm devolutiva --id <urn> --publicar  # publica aquela recomendação
+```
+
+Para voltar o trânsito ao normal: `curl -X POST http://localhost:8002/scenario/normal`.
+
+### Desligar
+
+Desligue o G1 por último. Os dados ficam guardados, desde que você não use `-v`.
+
+```bash
+(cd g5-cockpit && docker compose -f docker-compose.yml -f docker-compose.local-g1.yml down)
+(cd g4-ia && docker compose down)
+(cd g3-fediverso && docker compose --profile ponte down)
+(cd g2-transito && docker compose down)
+(cd g1-core && docker compose down)
+```
+
+## Subir só o seu grupo, com o Orion na nuvem
+
+Nas sessões combinadas, o G1 liga o core num Codespace, e você sobe apenas o seu módulo. As URLs e os cuidados estão em [Sessões de integração](#sessões-de-integração-codespace-do-g1).
+
+Confira se a sessão está no ar e prepare o terminal. Os blocos de cada grupo usam estas variáveis:
+
+```bash
+export NATAL=https://redesigned-potato-76vqg5r4x5cg5p-1026.app.github.dev
+export METRO=https://redesigned-potato-76vqg5r4x5cg5p-1027.app.github.dev
+curl -s -o /dev/null -w '%{http_code}\n' $NATAL/version   # 200: no ar · 404: desligado
+docker network create fala-g1                             # ignore o erro se ela já existir
+```
+
+**O broker é compartilhado:** o que você gravar aparece para todos os grupos.
+
+Se depois o G1 local reclamar da rede `fala-g1`, desligue os módulos, rode `docker network rm fala-g1` e suba o G1 de novo.
+
+### G2
+
+Os endereços ficam em `config/brokers.yaml`. O `sed` troca e guarda o original:
+
+```bash
+cd g2-transito
+sed -i.local -e "s#http://orion-natal:1026#$NATAL#" -e "s#http://orion-metro:1026#$METRO#" config/brokers.yaml
+docker compose up -d --build --force-recreate
+```
+
+Para voltar ao local, rode `mv config/brokers.yaml.local config/brokers.yaml` e o mesmo `docker compose up`. Não faça commit do arquivo alterado.
+
+### G3
+
+Se for a primeira vez, siga antes a [preparação do G3](#3-g3--fediverso). Rode só uma ponte por vez, porque todas usam o mesmo banco.
+
+```bash
+cd g3-fediverso
+docker compose up -d
+docker compose --profile ponte run -d --build --name g3-ponte-publica \
+  -e ORION_NATAL=$NATAL -e ORION_METRO=$METRO ponte
+docker compose --profile demo run --rm simulador --sem-g2
+```
+
+A devolutiva recebe os mesmos dois `-e`. Para parar a ponte: `docker rm -f g3-ponte-publica`.
+
+### G4
+
+No `g4-ia/.env`, além da `GROQ_API_KEY`:
+
+```ini
+BROKER_URI=https://redesigned-potato-76vqg5r4x5cg5p-1026.app.github.dev
+BROKER_TENANT=natal
+AI_WEBHOOK_URI=
+```
+
+```bash
+cd g4-ia
+docker compose up -d
+curl -fsS -X POST http://localhost:8004/sync                 # busca os relatos
+curl -fsS -X POST http://localhost:8004/discussion-summary   # publica a síntese
+```
+
+Com `AI_WEBHOOK_URI` vazio, os relatos só chegam pelo `/sync`. Para recebê-los na hora, informe ali a URL pública do seu webhook, terminada em `/notify`. Para os outros municípios, use a URL do Orion Metro e o tenant correspondente.
+
+### G5
+
+O cockpit já aponta para a nuvem:
+
+```bash
+cd g5-cockpit
+G5_AUTO_REGISTER_SUBSCRIPTIONS=false docker compose up -d --build
+```
+
+Abra http://localhost:3005. A variável evita regravar as subscriptions do Codespace do G5; a tela se atualiza a cada 10 segundos. Nesse modo não há login, e as aprovações valem para todos.
 
 ## Como conectar no Orion
 
-| Município | URL | Header `NGSILD-Tenant` |
+| Município | URL local | Header `NGSILD-Tenant` |
 |---|---|---|
 | Natal | `http://localhost:1026` | `natal` |
 | Parnamirim | `http://localhost:1027` | `parnamirim` |
@@ -35,19 +227,20 @@ Assim cada grupo integra sem commit direto no `main` e sem sobrescrever o códig
 | Macaíba | `http://localhost:1027` | `macaiba` |
 | Extremoz | `http://localhost:1027` | `extremoz` |
 
-Em toda chamada use também:
+Dentro da rede Docker `fala-g1`, use `http://orion-natal:1026` e `http://orion-metro:1026`.
 
-```http
-Content-Type: application/ld+json
-Accept: application/ld+json
-```
-
-Exemplo:
+- **Para ler**, mande `NGSILD-Tenant` e `Link`. Sem eles a consulta não dá erro, mas volta vazia.
+- **Para gravar**, use `Content-Type: application/ld+json` e ponha `"@context": "http://g1-context/context.jsonld"` no corpo.
+- **O endereço do `@context` é sempre esse**, também na nuvem, porque quem o abre é o Orion. `http://localhost:8008/context.jsonld` serve só para ver o arquivo no navegador.
 
 ```bash
-curl -s -H 'Accept: application/ld+json' -H 'NGSILD-Tenant: natal' \
-  'http://localhost:1026/ngsi-ld/v1/entities?type=Municipality&local=true'
+curl -s 'http://localhost:1026/ngsi-ld/v1/entities?type=Municipality&local=true' \
+  -H 'Accept: application/ld+json' \
+  -H 'NGSILD-Tenant: natal' \
+  -H 'Link: <http://g1-context/context.jsonld>; rel="http://www.w3.org/ns/json-ld#context"; type="application/ld+json"'
 ```
+
+Portas, containers, Keycloak e QuantumLeap: [`g1-core/README.md`](g1-core/README.md).
 
 ## Sessões de integração (Codespace do G1)
 
@@ -76,35 +269,20 @@ curl -s -H 'NGSILD-Tenant: natal' \
   'https://redesigned-potato-76vqg5r4x5cg5p-1026.app.github.dev/ngsi-ld/v1/entities?type=Municipality'
 ```
 
+Comandos de cada módulo: [Subir só o seu grupo, com o Orion na nuvem](#subir-só-o-seu-grupo-com-o-orion-na-nuvem).  
 Passo a passo, exemplo de `brokers.yaml` e como criar o Codespace do seu grupo: [`g1-core/docs/conectar-via-codespace.md`](g1-core/docs/conectar-via-codespace.md).
 
-## O que o G1 já publica
+## Como contribuir (fork + PR)
 
-Em cada município: `Municipality`, `RoadSegment` (BR-101) e `WeatherObserved`.
+Vale para **G2, G3, G4 e G5**. Repo central (G1): [raduanoliveira/fala-grande-natal](https://github.com/raduanoliveira/fala-grande-natal).
 
-## Quem publica o quê
+1. Faça um **fork** do repositório.
+2. Trabalhe só na pasta do seu grupo (`g2-transito/`, `g3-fediverso/`, …). Pode criar, apagar e reorganizar arquivos **dessa pasta** (incluindo o `README.md` vazio). Não mexa na pasta de outro grupo.
+3. `contrato/` e `g1-core/`: só o G1 altera (ou via PR combinado). Pedido de schema/`@context`/tenant vai no Docs.
+4. README da raiz: não reescreva no PR do seu grupo; se precisar de trecho novo (link, aviso), peçam ao G1 ou abram PR só com esse ajuste, sem misturar com o código do módulo.
+5. Abra um **Pull Request** do seu fork para `main` deste repo.
 
-Detalhe em [`contrato/publica-consome.md`](contrato/publica-consome.md). Resumo:
-
-| Grupo | Publica |
-|---|---|
-| G1 | Municipality, RoadSegment, WeatherObserved |
-| G2 | GtfsRoute, GtfsStop, Vehicle, TrafficFlowObserved, Alert |
-| G3 | CitizenReport |
-| G4 | DiscussionSummary, PolicyRecommendation |
-| G5 | status da PolicyRecommendation (`emAnalise`, `aprovada`, `rejeitada`) |
-
-Schemas das extensões: [`contrato/schemas/`](contrato/schemas/).  
-`@context`: [`contrato/context.jsonld`](contrato/context.jsonld). No Orion, `@context` e `Link` usam `http://g1-context/context.jsonld`. No navegador/host, para só ver o arquivo: `http://localhost:8008/context.jsonld`. Detalhes: [`g1-core/README.md`](g1-core/README.md).
-
-## Detalhes do ambiente
-
-Portas, containers, tenants, Keycloak e QuantumLeap: [`g1-core/README.md`](g1-core/README.md).
-
-```bash
-cd g1-core
-docker compose up -d --build
-```
+Assim cada grupo integra sem commit direto no `main` e sem sobrescrever o código dos outros.
 
 ## Pedidos ao G1
 
