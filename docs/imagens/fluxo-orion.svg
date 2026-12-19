@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-40 -40 1744 770" role="img" aria-labelledby="t1 d1" font-family="Public Sans, Helvetica, Arial, sans-serif">
+<title id="t1">Como os grupos se comunicam</title>
+<desc id="d1">Orion-LD no centro, mantido pelo G1. O G2 publica ônibus, fluxo e alertas. O G3 publica relatos e recebe recomendações aprovadas. O G4 lê relatos, fluxo e alertas e publica síntese e recomendação. O G5 lê tudo e publica a decisão e o texto da resposta.</desc>
+<defs><marker id="i" viewBox="0 0 10 10" refX="5" refY="5" markerUnits="userSpaceOnUse" markerWidth="24" markerHeight="24" orient="auto"><path d="M0 0L10 5L0 10z" fill="#12303B"/></marker><marker id="t" viewBox="0 0 10 10" refX="5" refY="5" markerUnits="userSpaceOnUse" markerWidth="24" markerHeight="24" orient="auto"><path d="M0 0L10 5L0 10z" fill="#0B6A71"/></marker></defs>
+<rect x="-40" y="-40" width="1744" height="770" rx="16" fill="#F8F4EB"/>
+<rect x="0" y="0" width="360" height="210" rx="12" fill="#ECE4D3"/>
+<text x="24" y="83" font-size="30" font-weight="700" fill="#12303B" text-anchor="start">G2 · Trânsito</text>
+<text x="24" y="125" font-size="24" font-weight="400" fill="#41575F" text-anchor="start">Publica ônibus, fluxo</text>
+<text x="24" y="156.2" font-size="24" font-weight="400" fill="#41575F" text-anchor="start">da BR-101 e alertas</text>
+<rect x="0" y="310" width="360" height="380" rx="12" fill="#0B6A71"/>
+<text x="24" y="447" font-size="30" font-weight="700" fill="#F8F4EB" text-anchor="start">G3 · Fediverso</text>
+<text x="24" y="489" font-size="24" font-weight="400" fill="#DCEBE8" text-anchor="start">Leva ao Orion o que o</text>
+<text x="24" y="520.2" font-size="24" font-weight="400" fill="#DCEBE8" text-anchor="start">cidadão posta no Mastodon</text>
+<text x="24" y="551.4" font-size="24" font-weight="400" fill="#DCEBE8" text-anchor="start">e publica de volta a</text>
+<text x="24" y="582.6" font-size="24" font-weight="400" fill="#DCEBE8" text-anchor="start">resposta da cidade</text>
+<rect x="1304" y="0" width="360" height="310" rx="12" fill="#ECE4D3"/>
+<text x="1328" y="117.5" font-size="30" font-weight="700" fill="#12303B" text-anchor="start">G4 · IA</text>
+<text x="1328" y="159.5" font-size="24" font-weight="400" fill="#41575F" text-anchor="start">Resume os relatos, cruza</text>
+<text x="1328" y="190.7" font-size="24" font-weight="400" fill="#41575F" text-anchor="start">com o trânsito e propõe</text>
+<text x="1328" y="221.9" font-size="24" font-weight="400" fill="#41575F" text-anchor="start">uma ação</text>
+<rect x="1304" y="380" width="360" height="310" rx="12" fill="#ECE4D3"/>
+<text x="1328" y="513" font-size="30" font-weight="700" fill="#12303B" text-anchor="start">G5 · Cockpit</text>
+<text x="1328" y="555" font-size="24" font-weight="400" fill="#41575F" text-anchor="start">Mostra tudo ao gestor,</text>
+<text x="1328" y="586.2" font-size="24" font-weight="400" fill="#41575F" text-anchor="start">que aprova ou rejeita</text>
+<rect x="652" y="0" width="360" height="690" rx="12" fill="#12303B"/>
+<text x="680" y="66" font-size="42" font-weight="700" fill="#F8F4EB" text-anchor="start">Orion-LD</text>
+<text x="680" y="104" font-size="24" font-weight="400" fill="#C9D8D6" text-anchor="start">Mantido pelo G1</text>
+<text x="680" y="166" font-size="25" font-weight="700" fill="#F8F4EB" text-anchor="start">Broker Natal</text>
+<text x="680" y="198" font-size="24" font-weight="400" fill="#C9D8D6" text-anchor="start">tenant natal</text>
+<text x="680" y="252" font-size="25" font-weight="700" fill="#F8F4EB" text-anchor="start">Broker Metro</text>
+<text x="680" y="284" font-size="24" font-weight="400" fill="#C9D8D6" text-anchor="start">tenants parnamirim,</text>
+<text x="680" y="315.2" font-size="24" font-weight="400" fill="#C9D8D6" text-anchor="start">saogoncalo, macaiba</text>
+<text x="680" y="346.4" font-size="24" font-weight="400" fill="#C9D8D6" text-anchor="start">e extremoz</text>
+<text x="680" y="404" font-size="24" font-weight="400" fill="#C9D8D6" text-anchor="start">Guarda o estado atual</text>
+<text x="680" y="435.2" font-size="24" font-weight="400" fill="#C9D8D6" text-anchor="start">e avisa quem assinou</text>
+<line x1="680" y1="470" x2="984" y2="470" stroke="#41646E" stroke-width="2"/>
+<text x="680" y="512" font-size="25" font-weight="700" fill="#F8F4EB" text-anchor="start">Também no G1</text>
+<text x="680" y="546" font-size="24" font-weight="400" fill="#C9D8D6" text-anchor="start">QuantumLeap: histórico</text>
+<text x="680" y="577.2" font-size="24" font-weight="400" fill="#C9D8D6" text-anchor="start">Keycloak: login</text>
+<text x="680" y="608.4" font-size="24" font-weight="400" fill="#C9D8D6" text-anchor="start">@context e schemas</text>
+<line x1="360" y1="105" x2="640" y2="105" stroke="#12303B" stroke-width="3" marker-end="url(#i)"/>
+<text x="376" y="56" font-size="24" font-weight="400" fill="#41575F" text-anchor="start">ônibus, fluxo</text>
+<text x="376" y="87.2" font-size="24" font-weight="400" fill="#41575F" text-anchor="start">e alertas</text>
+<line x1="360" y1="420" x2="640" y2="420" stroke="#0B6A71" stroke-width="5" marker-end="url(#t)"/>
+<text x="376" y="371" font-size="24" font-weight="700" fill="#0B6A71" text-anchor="start">relatos</text>
+<text x="376" y="402" font-size="24" font-weight="400" fill="#41575F" text-anchor="start">(CitizenReport)</text>
+<line x1="652" y1="610" x2="372" y2="610" stroke="#0B6A71" stroke-width="5" marker-end="url(#t)"/>
+<text x="376" y="561" font-size="24" font-weight="700" fill="#0B6A71" text-anchor="start">recomendação</text>
+<text x="376" y="592" font-size="24" font-weight="700" fill="#0B6A71" text-anchor="start">aprovada</text>
+<line x1="1012" y1="90" x2="1292" y2="90" stroke="#12303B" stroke-width="3" marker-end="url(#i)"/>
+<text x="1028" y="41" font-size="24" font-weight="400" fill="#41575F" text-anchor="start">relatos, fluxo</text>
+<text x="1028" y="72.2" font-size="24" font-weight="400" fill="#41575F" text-anchor="start">e alertas</text>
+<line x1="1304" y1="250" x2="1024" y2="250" stroke="#12303B" stroke-width="3" marker-end="url(#i)"/>
+<text x="1028" y="201" font-size="24" font-weight="400" fill="#41575F" text-anchor="start">síntese e</text>
+<text x="1028" y="232.2" font-size="24" font-weight="400" fill="#41575F" text-anchor="start">recomendação</text>
+<line x1="1012" y1="470" x2="1292" y2="470" stroke="#12303B" stroke-width="3" marker-end="url(#i)"/>
+<text x="1028" y="421" font-size="24" font-weight="400" fill="#41575F" text-anchor="start">mapa, números</text>
+<text x="1028" y="452.2" font-size="24" font-weight="400" fill="#41575F" text-anchor="start">e fila</text>
+<line x1="1304" y1="630" x2="1024" y2="630" stroke="#12303B" stroke-width="3" marker-end="url(#i)"/>
+<text x="1028" y="581" font-size="24" font-weight="400" fill="#41575F" text-anchor="start">decisão e texto</text>
+<text x="1028" y="612.2" font-size="24" font-weight="400" fill="#41575F" text-anchor="start">da resposta</text>
+</svg>
