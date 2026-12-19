@@ -1,6 +1,8 @@
 # G1 · Core FIWARE
 
-Dois Orion-LD (Natal e Metro), QuantumLeap, Keycloak e seed das entidades base.
+Dois Orion-LD (Natal e Metro), cada um atrás de um PEP em modo observação, QuantumLeap, Keycloak e seed das entidades base.
+
+Respostas às questões do prof. Valério (versionamento do contrato e regra de compartilhamento entre municípios) e o que mudou por causa delas: [`docs/questoes-valerio.md`](docs/questoes-valerio.md).
 
 ## Subir
 
@@ -20,14 +22,18 @@ Memória: o G1 sozinho usa cerca de 2,3 GB (Keycloak ~1,5 GB, CrateDB ~0,5 GB). 
 
 Todos os serviços sobem na rede Docker `fala-g1` e se alcançam pelo **nome do serviço** (ex.: `orion-natal:1026`, `mongo-metro:27017`, `g1-context`). Do host, só entram as portas publicadas (`1026`, `1027`, `8668`, `8080`, `4200`, `8008`).
 
+Do host, as portas 1026 e 1027 chegam aos PEPs, que repassam tudo ao Orion correspondente. Na rede `fala-g1`, `orion-natal:1026` e `orion-metro:1026` continuam falando direto com o Orion.
+
 Fluxo interno: cada Orion grava o estado atual no próprio Mongo; na federação, um Orion encaminha consulta ao outro via Context Source Registration. Subscriptions NGSI-LD notificam o QuantumLeap (`http://quantumleap:8668/v2/notify`), que persiste no CrateDB. O Keycloak não entra nesse caminho de dados. O `g1-context` (nginx) serve a pasta `contrato/`. O `seed` roda uma vez na mesma rede, espera esse context (`NGSILD_CONTEXT_URL`, default `http://g1-context/context.jsonld`), publica com esse `@context` e sai.
 
 | Serviço | Container | Papel | Porta |
 |---|---|---|---|
 | `mongo-natal` | `g1-mongo-natal` | Banco do Orion Natal | — |
-| `orion-natal` | `g1-orion-natal` | Broker Natal | 1026 |
+| `orion-natal` | `g1-orion-natal` | Broker Natal | — |
+| `pep-natal` | `g1-pep-natal` | PEP na frente do Orion Natal | 1026 |
 | `mongo-metro` | `g1-mongo-metro` | Banco do Orion Metro | — |
-| `orion-metro` | `g1-orion-metro` | Broker Metro | 1027 |
+| `orion-metro` | `g1-orion-metro` | Broker Metro | — |
+| `pep-metro` | `g1-pep-metro` | PEP na frente do Orion Metro | 1027 |
 | `crate-db` | `g1-crate` | Banco do histórico | 4200 |
 | `quantumleap` | `g1-quantumleap` | API de histórico | 8668 |
 | `keycloak` | `g1-keycloak` | Login / tokens | 8080 |
@@ -59,9 +65,11 @@ curl -s -H 'Accept: application/ld+json' -H 'NGSILD-Tenant: natal' \
 
 Em cada município: `Municipality`, `RoadSegment` (BR-101), `WeatherObserved`. Também registra a federação e as subscriptions do QuantumLeap.
 
+A federação (`FED_TYPES` em `seed/app.py`) deixa um broker consultar o outro em todos os tipos do contrato, **menos `CitizenReport`**: relato de cidadão se lê no broker do próprio município. Isso só tira o relato da consulta por tipo; a consulta pelo id ainda atravessa (Orion-LD 1.14). Quem decide acesso é o [PEP](#pep-em-modo-observação).
+
 ## Keycloak
 
-Serviço de identidade (OpenID Connect) em `http://localhost:8080`. O realm `fala-grande-natal` e o client `plataforma` sobem importados com o Compose. Por enquanto o Orion **não exige** token: dá para gravar/consultar NGSI-LD sem Keycloak. Ele está aí para login da plataforma (ex.: cockpit). Não vamos estender com PEP/Bearer nesta entrega.
+Serviço de identidade (OpenID Connect) em `http://localhost:8080`. O realm `fala-grande-natal` e o client `plataforma` sobem importados com o Compose. Por enquanto o Orion **não exige** token: dá para gravar/consultar NGSI-LD sem Keycloak. Ele está aí para login da plataforma (ex.: cockpit). O PEP lê o token quando ele vem, mas só para registrar decisões (ver [PEP em modo observação](#pep-em-modo-observação)).
 
 - Admin do Keycloak: `admin` / `admin`
 - Realm: `fala-grande-natal`
@@ -129,6 +137,36 @@ curl -sI http://localhost:8008/ngsi-ld-core-context.jsonld | head
 
 Depois desta mudança, rode o seed de novo (`docker compose up -d --build`). Se uma consulta com o context do contrato não achar entidades gravadas antes, apague os volumes (`docker compose down -v`) e suba de novo.
 
+### Versões do contrato
+
+O Orion grava a URI completa de cada atributo, não o nome curto. Por isso, mudar o contrato quebra sem dar erro: dados somem das consultas ou voltam com a URI longa. Regras:
+
+- `context.jsonld` é a **versão 1** e só aceita **acréscimo** de termos.
+- Remover um termo ou mudar a URI de um termo ou tipo é quebra: publique `context-v2.jsonld` ao lado e não edite o atual.
+- Antes de commitar mudança no contrato, rode `./scripts/checar-contrato.sh` (compara com o último commit; `./scripts/checar-contrato.sh <ref>` compara com outro). Ele imprime `CONTRATO_OK` ou falha com `CONTRATO_QUEBRA`.
+- O Orion guarda o `@context` em cache no MongoDB, e o cache sobrevive a reinício. Depois de mudar o arquivo, rode `./scripts/recarregar-contexto.sh` para os dois brokers baixarem a versão nova. O `verify.sh` acusa cache desatualizado, e o `codespace-sessao.sh` já recarrega.
+- Termo novo vale para dados gravados daqui em diante. Atributo gravado com esse nome antes de o termo existir ficou com a URI padrão do core ETSI e precisa ser regravado.
+
+## PEP em modo observação
+
+O PEP (Policy Enforcement Point, `pep/`) é um proxy na frente de cada Orion: `pep-natal` responde na porta 1026 e `pep-metro` na 1027, os mesmos endereços de antes. Ele repassa **todas** as requisições ao Orion sem mudar nada e não exige token.
+
+Em cada leitura com `NGSILD-Tenant`, o PEP descobre o tipo consultado (`type=`, o id `urn:ngsi-ld:<Tipo>:...` ou o corpo de `entityOperations/query`) e quem pede (claim `municipio` do token, se vier um; a assinatura ainda não é conferida). Compara com as políticas ODRL de [`../contrato/politicas/`](../contrato/politicas/) e registra se **bloquearia** ou **permitiria**. A política atual: Parnamirim deixa Natal ler `Vehicle` e proíbe ler `CitizenReport`.
+
+```bash
+curl -s 'http://localhost:1026/pep/decisoes' | python3 -m json.tool              # contagem e últimas 20
+curl -s 'http://localhost:1027/pep/decisoes?decisao=bloquearia&limite=50' | python3 -m json.tool
+docker compose logs -f pep-natal pep-metro                                        # cada "bloquearia" sai no log
+```
+
+- Quem está na rede `fala-g1` e usa `orion-natal:1026` / `orion-metro:1026` passa direto, sem PEP (seed, QuantumLeap, federação entre os brokers, módulos no mesmo host). Quem vem pelas portas do host ou pelas URLs do Codespace passa pelo PEP.
+- Na consulta federada, o Orion de Natal chama o Metro por dentro; quem avalia é o PEP de Natal, na entrada.
+- As decisões ficam em memória (últimas 500) e zeram quando o container reinicia.
+- Política nova ou alterada em `contrato/politicas/`: `docker compose restart pep-natal pep-metro`.
+- Testes: `cd pep && python3 -m unittest` (precisa de `pip install -r requirements.txt` e `PEP_POLITICAS=../../contrato/politicas`).
+
+Para bloquear de verdade faltam: exigir o token, validar a assinatura no Keycloak e cadastrar a claim `municipio` nos usuários. Detalhes em [`docs/questoes-valerio.md`](docs/questoes-valerio.md#o-que-falta-e-por-quê).
+
 ## Codespace central
 
 Para sessões de integração com os outros grupos, o core roda num GitHub Codespace (configuração `G1 · Core FIWARE (Codespace central)`, em `.devcontainer/g1-core/`). A stack sobe sozinha quando o Codespace liga. No começo da sessão, no terminal do Codespace:
@@ -137,7 +175,7 @@ Para sessões de integração com os outros grupos, o core roda num GitHub Codes
 cd g1-core && ./scripts/codespace-sessao.sh
 ```
 
-O script confere a stack, reativa subscriptions pausadas, deixa públicas só as portas 1026, 1027, 8008 e 8668 e imprime o texto com as URLs para o grupo. Guia para os grupos: [`docs/conectar-via-codespace.md`](docs/conectar-via-codespace.md).
+O script confere a stack, recarrega o `@context` nos brokers (o `git pull` pode ter trazido contrato novo), reativa subscriptions pausadas, deixa públicas só as portas 1026, 1027, 8008 e 8668 e imprime o texto com as URLs para o grupo. Guia para os grupos: [`docs/conectar-via-codespace.md`](docs/conectar-via-codespace.md).
 
 Se o histórico do QuantumLeap parar (ex.: CrateDB reiniciou), rode `./scripts/reativar-subscriptions.sh`.
 
@@ -154,3 +192,5 @@ Cuidados do G1 com o Codespace:
 2. Federação: CSR é por tenant. Consulta cruzada Natal↔Metro exige `NGSILD-Tenant` do município alvo.
 3. O contrato inclui `corridor`, `delaySeconds`, `occupancyStatus`, `refRoadSegment`, `refRoute`. O core ETSI está espelhado em `g1-context` (sem depender da internet na resolução).
 4. QuantumLeap historiará também TrafficFlowObserved, Vehicle, Alert, GtfsRoute, GtfsStop, CitizenReport, DiscussionSummary e PolicyRecommendation (além do seed).
+5. `CitizenReport` não atravessa mais a federação: leiam os relatos de cada município no broker dele (Natal no 1026, os outros no 1027 com o tenant certo).
+6. As portas 1026 e 1027 agora passam por um PEP em modo observação. Nada muda para quem usa: mesmas URLs, sem token, nada é bloqueado.

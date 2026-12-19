@@ -34,8 +34,6 @@ services:
     depends_on:
       mongo-natal:
         condition: service_healthy
-    ports:
-      - "1026:1026"
     command: >
       -dbhost mongo-natal
       -logLevel WARN
@@ -60,8 +58,6 @@ services:
     depends_on:
       mongo-metro:
         condition: service_healthy
-    ports:
-      - "1027:1026"
     command: >
       -dbhost mongo-metro
       -logLevel WARN
@@ -78,6 +74,50 @@ services:
       timeout: 5s
       retries: 30
       start_period: 10s
+
+  # PEP em modo observação: os grupos chegam ao Orion por aqui (1026 e 1027) e ele só registra o que a política
+  # ODRL de contrato/politicas/ bloquearia. Quem está na rede fala-g1 e usa orion-natal:1026 passa direto.
+  pep-natal:
+    build: ./pep
+    image: fala-g1-pep
+    container_name: g1-pep-natal
+    restart: unless-stopped
+    depends_on:
+      orion-natal:
+        condition: service_healthy
+    environment:
+      PEP_UPSTREAM: http://orion-natal:1026
+      PEP_BROKER: natal
+    ports:
+      - "1026:8080"
+    volumes:
+      - ../contrato/politicas:/politicas:ro
+    networks:
+      - g1
+    healthcheck: &pep-saude
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8080/pep/saude')"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  pep-metro:
+    build: ./pep
+    image: fala-g1-pep
+    container_name: g1-pep-metro
+    restart: unless-stopped
+    depends_on:
+      orion-metro:
+        condition: service_healthy
+    environment:
+      PEP_UPSTREAM: http://orion-metro:1026
+      PEP_BROKER: metro
+    ports:
+      - "1027:8080"
+    volumes:
+      - ../contrato/politicas:/politicas:ro
+    networks:
+      - g1
+    healthcheck: *pep-saude
 
   crate-db:
     image: crate:4.1.4

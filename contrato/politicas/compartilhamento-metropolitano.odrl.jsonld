@@ -1,0 +1,23 @@
+{
+  "@context": "http://www.w3.org/ns/odrl.jsonld",
+  "@type": "Set",
+  "uid": "urn:fala-grande-natal:politica:compartilhamento-metropolitano:v1",
+  "permission": [
+    {
+      "uid": "urn:fala-grande-natal:regra:parnamirim-natal-onibus",
+      "target": "urn:fala-grande-natal:dados:parnamirim:Vehicle",
+      "assigner": "urn:ngsi-ld:Municipality:Parnamirim",
+      "assignee": "urn:ngsi-ld:Municipality:Natal",
+      "action": "read"
+    }
+  ],
+  "prohibition": [
+    {
+      "uid": "urn:fala-grande-natal:regra:parnamirim-natal-relatos",
+      "target": "urn:fala-grande-natal:dados:parnamirim:CitizenReport",
+      "assigner": "urn:ngsi-ld:Municipality:Parnamirim",
+      "assignee": "urn:ngsi-ld:Municipality:Natal",
+      "action": "read"
+    }
+  ]
+}

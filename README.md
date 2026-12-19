@@ -240,7 +240,11 @@ curl -s 'http://localhost:1026/ngsi-ld/v1/entities?type=Municipality&local=true'
   -H 'Link: <http://g1-context/context.jsonld>; rel="http://www.w3.org/ns/json-ld#context"; type="application/ld+json"'
 ```
 
-Portas, containers, Keycloak e QuantumLeap: [`g1-core/README.md`](g1-core/README.md).
+- **Relatos de cidadão (`CitizenReport`) não atravessam a federação.** Leia os relatos de cada município no broker dele.
+- **As portas 1026 e 1027 passam por um PEP em modo observação.** Ele compara cada leitura com as [políticas ODRL](contrato/politicas/) (ex.: Parnamirim deixa Natal ler os ônibus, mas não os relatos) e só registra o que bloquearia. Não exige token e não bloqueia nada.
+- **O contrato só cresce.** Termos novos entram no `context.jsonld`; remover ou mudar a URI de um termo vira `context-v2.jsonld`.
+
+Portas, containers, Keycloak, QuantumLeap e PEP: [`g1-core/README.md`](g1-core/README.md). Por que mudou: [questões do prof. Valério](g1-core/docs/questoes-valerio.md).
 
 ## Sessões de integração (Codespace do G1)
 

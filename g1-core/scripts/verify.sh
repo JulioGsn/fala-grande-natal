@@ -39,6 +39,28 @@ echo "$core_ct" | grep -qi 'ld+json\|json' || fail "core context Content-Type: $
 curl -sf "${CONTEXT_URL%/*}/ngsi-ld-core-context.jsonld" >/dev/null || fail "core context HTTP"
 ok "core ETSI local no nginx"
 
+# O Orion-LD guarda o @context em cache no MongoDB: se o arquivo mudou depois do download, o broker segue com o antigo.
+ctx_mod=$(curl -sI "$CONTEXT_URL" | tr -d '\r' | sed -n 's/^[Ll]ast-[Mm]odified: //p')
+for entry in "natal $NATAL" "metro $METRO"; do
+  read -r nome base <<<"$entry"
+  cache=$(curl -sf "$base/ngsi-ld/v1/jsonldContexts?details=true") || fail "listar contextos do Orion $nome"
+  situacao=$(python3 - "$cache" "$ORION_CONTEXT_URL" "$ctx_mod" <<'PY'
+import json, sys
+from datetime import datetime
+from email.utils import parsedate_to_datetime
+cache, url, modificado = json.loads(sys.argv[1]), sys.argv[2], sys.argv[3]
+datas = [c["createdAt"] for c in cache if c.get("URL") == url]
+if not datas or not modificado:
+    print("ok")
+else:
+    baixado = datetime.fromisoformat(datas[0].replace("Z", "+00:00"))
+    print("ok" if baixado >= parsedate_to_datetime(modificado) else f"desatualizado (baixado {datas[0]}, arquivo de {modificado})")
+PY
+)
+  [ "$situacao" = ok ] || fail "contexto em cache no Orion $nome $situacao. Rode ./scripts/recarregar-contexto.sh"
+done
+ok "contexto em cache nos dois Orion igual ao arquivo servido"
+
 natal_muni=$(curl -sf -H 'Accept: application/ld+json' -H "Link: $(orion_link)" -H 'NGSILD-Tenant: natal' \
   "$NATAL/ngsi-ld/v1/entities?type=Municipality&local=true")
 echo "$natal_muni" | grep -q 'Municipality:Natal' || fail "Municipality natal"
