@@ -15,7 +15,9 @@ services:
     ports:
       - "8002:8002"
     environment:
-      BROKERS_CONFIG_PATH: /app/config/brokers.yaml
+      BROKERS_CONFIG_PATH: ${BROKERS_CONFIG_PATH:-/app/config/brokers.yaml}
+      ORION_NATAL_URL: ${ORION_NATAL_URL:-}
+      ORION_METRO_URL: ${ORION_METRO_URL:-}
       CONTEXT_MODE: ${CONTEXT_MODE:-contract}
       CONTRACT_CONTEXT_PATH: /app/contrato/context.jsonld
       NGSILD_CONTEXT_URL: ${NGSILD_CONTEXT_URL:-http://g1-context/context.jsonld}

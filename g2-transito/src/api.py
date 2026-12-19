@@ -239,7 +239,7 @@ PANEL_HTML = """<!DOCTYPE html>
       document.getElementById('logs').innerHTML = s.recent_logs.map(l => `
         <tr>
           <td>${l.timestamp.slice(11, 19)}</td>
-          <td><code>${l.broker_url.replace('http://', '')}</code></td>
+          <td><code>${l.broker_url.replace(/^https?:\/\//, '')}</code></td>
           <td><code>${l.tenant}</code></td>
           <td>${l.count}</td>
           <td>${l.entity_types.join(', ')}</td>

@@ -93,13 +93,21 @@ def load_settings() -> G2Settings:
         raw.get("intermunicipal_tenant_key", "parnamirim"),
     )
 
+    orion_natal_override = os.getenv("ORION_NATAL_URL", "").strip().rstrip("/")
+    orion_metro_override = os.getenv("ORION_METRO_URL", "").strip().rstrip("/")
+
     municipalities: dict[str, BrokerTarget] = {}
     for key, info in (raw.get("municipalities") or {}).items():
+        broker_url = info["broker_url"].rstrip("/")
+        if key == "natal" and orion_natal_override:
+            broker_url = orion_natal_override
+        elif key != "natal" and orion_metro_override:
+            broker_url = orion_metro_override
         municipalities[key] = BrokerTarget(
             key=key,
             name=info.get("name", key.title()),
             slug=info.get("slug", key.title()),
-            broker_url=info["broker_url"].rstrip("/"),
+            broker_url=broker_url,
             tenant=info.get("tenant", ""),
         )
 
