@@ -3,6 +3,7 @@
 import json
 import unittest
 from datetime import datetime, timezone
+from contextlib import ExitStack
 from http.server import ThreadingHTTPServer
 from threading import Thread
 from unittest.mock import patch
@@ -44,16 +45,55 @@ class RotaPolicyRecommendationTests(unittest.TestCase):
         except HTTPError as error:
             return error.code, {}
 
-    def _patches(self, entidades):
-        return (
-            patch.object(webhook, "collect", lambda *a, **k: entidades),
-            patch.object(webhook, "upsert_entity", self._upsert),
-            patch.object(webhook, "utc_now", lambda: AGORA),
+    def _patches(self, entidades, existente=None):
+        """Dubla as duas bordas de rede e o relógio."""
+        pilha = ExitStack()
+        for alvo, substituto in (
+            ("collect", lambda *a, **k: entidades),
+            ("upsert_entity", self._upsert),
+            ("utc_now", lambda: AGORA),
+            ("get_entity", lambda *a, **k: existente),
+        ):
+            pilha.enter_context(patch.object(webhook, alvo, substituto))
+        return pilha
+
+    def test_nao_mexe_em_recomendacao_que_o_gestor_ja_decidiu(self):
+        """Depois de decidida, a evidência que embasou a decisão congela."""
+        ja_aprovada = {
+            "id": "urn:ngsi-ld:PolicyRecommendation:g4-br-101-202612191630",
+            "status": {"type": "Property", "value": "aprovada"},
+        }
+        with self._patches(cenario_br101(), existente=ja_aprovada):
+            status, corpo = self.post("/policy-recommendation")
+        self.assertEqual(status, 200)
+        self.assertEqual(self.publicadas, [])
+        self.assertEqual(
+            corpo["preservadas"],
+            ["urn:ngsi-ld:PolicyRecommendation:g4-br-101-202612191630"],
         )
 
+    def test_rejeitada_tambem_fica_congelada(self):
+        ja_rejeitada = {
+            "id": "urn:ngsi-ld:PolicyRecommendation:g4-br-101-202612191630",
+            "status": {"type": "Property", "value": "rejeitada"},
+        }
+        with self._patches(cenario_br101(), existente=ja_rejeitada):
+            _, corpo = self.post("/policy-recommendation")
+        self.assertEqual(self.publicadas, [])
+        self.assertEqual(len(corpo["preservadas"]), 1)
+
+    def test_em_analise_continua_sendo_atualizada(self):
+        em_analise = {
+            "id": "urn:ngsi-ld:PolicyRecommendation:g4-br-101-202612191630",
+            "status": {"type": "Property", "value": "emAnalise"},
+        }
+        with self._patches(cenario_br101(), existente=em_analise):
+            _, corpo = self.post("/policy-recommendation")
+        self.assertEqual(len(self.publicadas), 1)
+        self.assertEqual(corpo["preservadas"], [])
+
     def test_rota_publica_e_responde_com_os_ids(self):
-        p1, p2, p3 = self._patches(cenario_br101())
-        with p1, p2, p3:
+        with self._patches(cenario_br101()):
             status, corpo = self.post("/policy-recommendation")
         self.assertEqual(status, 200)
         self.assertEqual(corpo["candidatos"], 1)
@@ -63,15 +103,13 @@ class RotaPolicyRecommendationTests(unittest.TestCase):
         )
 
     def test_rota_responde_404_sem_candidato(self):
-        p1, p2, p3 = self._patches({"Alert": [], "TrafficFlowObserved": [],
-                                    "CitizenReport": []})
-        with p1, p2, p3:
+        with self._patches({"Alert": [], "TrafficFlowObserved": [],
+                            "CitizenReport": []}):
             status, _ = self.post("/policy-recommendation")
         self.assertEqual(status, 404)
 
     def test_com_severidades_iguais_o_lider_sai_pelo_desempate_de_id(self):
-        p1, p2, p3 = self._patches(cenario_br101())
-        with p1, p2, p3:
+        with self._patches(cenario_br101()):
             self.post("/policy-recommendation")
         broker_uri, tenant, _ = self.publicadas[0]
         self.assertEqual(tenant, "natal")
@@ -82,16 +120,14 @@ class RotaPolicyRecommendationTests(unittest.TestCase):
         # rebaixa o alerta de Natal: a liderança passa para Parnamirim,
         # que mora no outro broker
         entidades["Alert"][1]["severity"] = {"type": "Property", "value": "medium"}
-        p1, p2, p3 = self._patches(entidades)
-        with p1, p2, p3:
+        with self._patches(entidades):
             self.post("/policy-recommendation")
         broker_uri, tenant, _ = self.publicadas[0]
         self.assertEqual(tenant, "parnamirim")
         self.assertEqual(broker_uri, "http://metro")
 
     def test_republicacao_nao_mexe_no_status_que_pertence_ao_g5(self):
-        p1, p2, p3 = self._patches(cenario_br101())
-        with p1, p2, p3:
+        with self._patches(cenario_br101()):
             self.post("/policy-recommendation")
         self.assertIn("status", self.patch_exclude)
         self.assertIn("citizenResponse", self.patch_exclude)
@@ -102,8 +138,7 @@ class RotaPolicyRecommendationTests(unittest.TestCase):
         self.assertEqual(status, 503)
 
     def test_entidade_publicada_usa_scope_level_e_nao_scope(self):
-        p1, p2, p3 = self._patches(cenario_br101())
-        with p1, p2, p3:
+        with self._patches(cenario_br101()):
             self.post("/policy-recommendation")
         _, _, entidade = self.publicadas[0]
         self.assertNotIn("scope", entidade)

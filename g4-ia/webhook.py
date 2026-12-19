@@ -14,8 +14,10 @@ from urllib.request import Request, urlopen
 from uuid import uuid4
 
 from correlation import correlate
-from orion import CONTEXT_URL, broker_items, broker_request, collect, upsert_entity
-from recommendation import build_entity, write_summary
+from orion import (
+    CONTEXT_URL, broker_items, broker_request, collect, get_entity, upsert_entity,
+)
+from recommendation import build_entity, recommendation_id, write_summary
 
 
 DB_PATH = Path(os.environ.get("G4_DB_PATH", Path(__file__).with_name("entities.sqlite")))
@@ -205,6 +207,12 @@ def utc_now():
     return datetime.now(timezone.utc)
 
 
+def decided_status(entity):
+    """Status já decidido pelo gestor (`aprovada`/`rejeitada`), senão `None`."""
+    status = report_attribute(entity, "status", "value")
+    return status if status and status != "emAnalise" else None
+
+
 def parse_tenants(raw, default_broker_uri):
     """`natal,parnamirim@http://metro:1026` -> [(tenant, broker_uri), ...].
 
@@ -246,15 +254,31 @@ def publish_recommendations(broker_uri, tenants, groq_api_key, *, now=None,
     )
 
     published = []
+    preserved = []
     for candidate in candidates:
+        entity_id = recommendation_id(candidate, now, window)
+        tenant, target_uri = tenant_of(candidate.municipality, tenants)
+
+        # decidida pelo gestor é decidida: a evidência que embasou a decisão
+        # não pode mudar debaixo dela numa republicação
+        existing = get_entity(target_uri, tenant, entity_id)
+        if existing and decided_status(existing):
+            LOGGER.info("%s já decidida (%s): preservada", entity_id,
+                        decided_status(existing))
+            preserved.append(entity_id)
+            continue
+
         summary, model = write_summary(candidate, groq_api_key)
         entity = build_entity(
             candidate, summary, now=now, window_minutes=window, model=model
         )
-        tenant, target_uri = tenant_of(candidate.municipality, tenants)
         upsert_entity(target_uri, tenant, entity, patch_exclude=G5_OWNED_ATTRIBUTES)
         published.append(entity["id"])
-    return {"candidatos": len(candidates), "publicadas": published}
+    return {
+        "candidatos": len(candidates),
+        "publicadas": published,
+        "preservadas": preserved,
+    }
 
 
 def report_attribute(report, name, key):
@@ -406,7 +430,9 @@ class AIWebhook(BaseHTTPRequestHandler):
             self.send_error(502, "Could not publish recommendations to Orion-LD")
             return
 
-        if not result["publicadas"]:
+        # 404 é ausência de candidato; candidato preservado por já ter sido
+        # decidido pelo gestor continua sendo um resultado bem-sucedido
+        if not result["candidatos"]:
             self.send_error(404, "No correlated candidate in the current window")
             return
 

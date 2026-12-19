@@ -24,8 +24,10 @@ No teste ao vivo, `createdAt` veio tanto no sync quanto na notificação.
 `POST /policy-recommendation` lê `Alert` e `TrafficFlowObserved` (G2) e
 `CitizenReport` (G3) nos tenants de `BROKER_TENANTS`, correlaciona por corredor
 viário e publica `PolicyRecommendation` com `status: emAnalise` para o G5.
-Responde `{"candidatos": N, "publicadas": [ids]}`, ou `404` quando nada se
-correlaciona na janela.
+Responde `{"candidatos": N, "publicadas": [ids], "preservadas": [ids]}`, ou
+`404` quando nada se correlaciona na janela. Recomendação que o gestor já
+aprovou ou rejeitou entra em `preservadas` e não é reescrita: a evidência que
+embasou a decisão não pode mudar depois dela.
 
 A regra exige, no mesmo corredor e na mesma janela: um alerta de trânsito, fluxo
 congestionado (ou abaixo de `CORRELATION_SPEED_THRESHOLD`) e pelo menos
@@ -52,8 +54,11 @@ Contra o `g1-core` e o `g2-transito` rodando local, com o cenário
   depende do dado, não do relógio.
 - Sem `GROQ_API_KEY`, a recomendação sai com `summary` montado das evidências e
   `llmModel: fallback`.
-- Depois de o gestor aprovar pelo G5, republicar na mesma janela **não** desfaz
-  a decisão: `status` e `citizenResponse` pertencem ao G5 e não vão no PATCH.
+- Depois de o gestor decidir pelo G5, republicar na mesma janela **não** toca
+  na recomendação: ela volta em `preservadas`, e o texto e as evidências que
+  embasaram a decisão ficam congelados.
+- Com `GROQ_API_KEY` válida, o `summary` sai escrito pelo modelo e `llmModel`
+  vira `openai/gpt-oss-120b`.
 
 ### `scope` virou `scopeLevel`
 

@@ -29,6 +29,8 @@ class OrionTestCase(unittest.TestCase):
         self.metodos = []
         self.tenants_fora_do_ar = set()
         self.status_do_post = 201
+        self.entidade_do_get = None
+        self.erro_do_get = None
 
     def _fake_urlopen(self, request, timeout=None):
         tenant = request.get_header("Ngsild-tenant")
@@ -45,6 +47,11 @@ class OrionTestCase(unittest.TestCase):
             return FakeResponse(status=self.status_do_post)
         if request.get_method() == "PATCH":
             return FakeResponse(status=204)
+
+        if self.erro_do_get is not None:
+            raise self.erro_do_get
+        if self.entidade_do_get is not None:
+            return FakeResponse(self.entidade_do_get)
 
         # GET de entidades: uma entidade por tenant, página única
         return FakeResponse([{"id": f"urn:ngsi-ld:Alert:{tenant}", "type": "Alert"}])
@@ -74,6 +81,21 @@ class CollectTests(OrionTestCase):
             resultado = orion.collect("http://b", ["natal", "parnamirim"], ["Alert"])
         self.assertEqual([e["_tenant"] for e in resultado["Alert"]], ["natal"])
         self.assertIn("parnamirim", "\n".join(registro.output))
+
+
+class GetEntityTests(OrionTestCase):
+    def test_devolve_a_entidade_quando_existe(self):
+        self.entidade_do_get = {"id": "urn:x", "type": "T"}
+        with self._patch():
+            self.assertEqual(
+                orion.get_entity("http://b", "natal", "urn:x"),
+                {"id": "urn:x", "type": "T"},
+            )
+
+    def test_devolve_none_quando_nao_existe(self):
+        self.erro_do_get = HTTPError("http://b", 404, "Not Found", {}, None)
+        with self._patch():
+            self.assertIsNone(orion.get_entity("http://b", "natal", "urn:x"))
 
 
 class UpsertTests(OrionTestCase):

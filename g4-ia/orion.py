@@ -77,6 +77,19 @@ def collect(broker_uri, tenants, types):
     return collected
 
 
+def get_entity(broker_uri, tenant, entity_id):
+    """Devolve a entidade, ou `None` quando ela ainda não existe."""
+    try:
+        return broker_request(
+            broker_uri, tenant, f"entities/{quote(entity_id, safe=':')}"
+        )
+    except HTTPError as error:
+        with error:
+            if error.code == 404:
+                return None
+            raise
+
+
 def upsert_entity(broker_uri, tenant, entity, patch_exclude=()):
     """Cria a entidade; se já existe, atualiza os atributos.
 
