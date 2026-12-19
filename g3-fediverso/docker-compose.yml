@@ -131,6 +131,7 @@ services:
   ponte:
     profiles: [ponte]
     build: ./ponte
+    image: g3-fediverso-ponte          # uma só imagem: o --build da ponte atualiza os três serviços
     restart: unless-stopped
     env_file: &tokens
       - path: credenciais/tokens.env   # criado pelo 03-bootstrap.sh
@@ -146,7 +147,8 @@ services:
   # Respostas aprovadas pelo gestor. Sem argumentos só ensaia; para postar, passe --publicar.
   devolutiva:
     profiles: [devolutiva]
-    build: ./ponte                     # mesma imagem e mesmo SQLite da ponte
+    build: ./ponte
+    image: g3-fediverso-ponte          # mesmo SQLite da ponte
     entrypoint: [python, devolutiva.py]
     command: []
     env_file: *tokens
@@ -158,7 +160,8 @@ services:
 
   simulador:
     profiles: [demo]
-    build: ./ponte                     # mesma imagem: Python + requests
+    build: ./ponte
+    image: g3-fediverso-ponte          # só usa o Python e o requests
     entrypoint: [python, /simulador/simulador.py]
     command: []
     env_file: *tokens
