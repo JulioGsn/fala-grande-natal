@@ -142,7 +142,7 @@ Headers: `Content-Type: application/ld+json` e `Accept: application/ld+json`. Qu
 - O G1 liga um Codespace central em sessões combinadas (`g1-core/docs/conectar-via-codespace.md`): porta 1026 = Natal, 1027 = Metro, sem senha e compartilhado. Só dados sintéticos. O `@context` continua `http://g1-context/context.jsonld`.
 - Testado: 13 relatos simulados nos 5 tenants. A porta 1027 ficou privada (401) por alguns minutos; os relatos esperaram na fila e chegaram depois.
 - Sem o G1 local, a rede `fala-g1` precisa ser criada à mão (`docker network create fala-g1`) e removida antes de subir o `g1-core` de novo.
-- **Ambiente próprio em Codespace: em andamento, ainda sem commit** (`.devcontainer/g3-fediverso/`, `scripts/codespace.sh`, `navegador/`, serviço `navegador` no compose: Chromium em container que abre as instâncias sem `/etc/hosts`). Falta: as abas às vezes travam em "Carregando" depois de recriar o container, escrever o README e testar num Codespace de verdade.
+- **Ambiente próprio em Codespace (experimental, `docs/codespaces.md`):** `.devcontainer/g3-fediverso/` e `scripts/codespace.sh`. O serviço `navegador` (Chromium em container, `navegador/politicas.sh`) está **comentado no compose**, a pedido do usuário: as abas às vezes travam em "Carregando" depois de recriar o container. Falta resolver isso e testar num Codespace de verdade.
 
 ## Próximos passos do G3
 

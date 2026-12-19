@@ -88,6 +88,8 @@ docker compose --profile demo run --rm simulador --sem-g2 --roteiro roteiro-muni
 
 O Orion de lá é público e compartilhado: use só os posts do simulador.
 
+Para rodar tudo num Codespace (experimental), veja [`docs/codespaces.md`](docs/codespaces.md).
+
 ## Teste rápido de federação
 
 ```bash

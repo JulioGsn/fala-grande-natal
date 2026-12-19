@@ -155,6 +155,28 @@ services:
       - ./simulador:/simulador:ro
     networks: [fala, fala-g1]
 
+  # DESATIVADO por enquanto: as abas às vezes travam em "Carregando". Para testar, descomente.
+  # # Chromium acessível pelo navegador (porta 3000): vê as instâncias sem /etc/hosts.
+  # # Útil no Codespaces e em máquina sem sudo. Não tem senha: manter a porta só local/privada.
+  # navegador:
+  #   profiles: [navegador]
+  #   image: lscr.io/linuxserver/chromium@sha256:0f71604e7104b8395c344dddbc7b2720f0e0a5f497a737f6f16e75cf55c3e913
+  #   restart: unless-stopped
+  #   shm_size: 1gb
+  #   environment:
+  #     TZ: America/Fortaleza
+  #     LC_ALL: pt_BR.UTF-8
+  #     # Abas abertas na subida. Os nomes resolvem pela rede Docker, sem /etc/hosts.
+  #     CHROME_CLI: >-
+  #       https://natal.fala.test/public/local
+  #       https://parnamirim.fala.test/public/local
+  #       http://g2-transito:8002
+  #   volumes:
+  #     - ./certs/ca.crt:/certs/ca.crt:ro
+  #     - ./navegador/politicas.sh:/custom-cont-init.d/politicas.sh:ro
+  #   ports: ['127.0.0.1:3000:3000']
+  #   networks: [fala, fala-g1]
+
 networks:
   fala-g1:
     external: true
