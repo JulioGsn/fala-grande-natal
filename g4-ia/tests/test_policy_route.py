@@ -1,0 +1,126 @@
+"""Testa a rota /policy-recommendation subindo o servidor de verdade."""
+
+import json
+import unittest
+from datetime import datetime, timezone
+from http.server import ThreadingHTTPServer
+from threading import Thread
+from unittest.mock import patch
+from urllib.error import HTTPError
+from urllib.request import Request, urlopen
+
+import webhook
+from tests.test_correlation import cenario_br101
+
+
+AGORA = datetime(2026, 12, 19, 16, 44, tzinfo=timezone.utc)
+
+
+class RotaPolicyRecommendationTests(unittest.TestCase):
+    def setUp(self):
+        self.publicadas = []
+        webhook.AIWebhook.groq_api_key = ""
+        webhook.AIWebhook.broker_uri = "http://broker"
+        webhook.AIWebhook.broker_tenants = [("natal", "http://broker"),
+                                            ("parnamirim", "http://metro")]
+        self.server = ThreadingHTTPServer(("127.0.0.1", 0), webhook.AIWebhook)
+        self.porta = self.server.server_address[1]
+        Thread(target=self.server.serve_forever, daemon=True).start()
+
+    def tearDown(self):
+        self.server.shutdown()
+        self.server.server_close()
+
+    def _upsert(self, broker_uri, tenant, entity):
+        self.publicadas.append((broker_uri, tenant, entity))
+        return 201
+
+    def post(self, caminho):
+        request = Request(f"http://127.0.0.1:{self.porta}{caminho}", method="POST")
+        try:
+            with urlopen(request, timeout=10) as response:
+                return response.status, json.loads(response.read() or b"{}")
+        except HTTPError as error:
+            return error.code, {}
+
+    def _patches(self, entidades):
+        return (
+            patch.object(webhook, "collect", lambda *a, **k: entidades),
+            patch.object(webhook, "upsert_entity", self._upsert),
+            patch.object(webhook, "utc_now", lambda: AGORA),
+        )
+
+    def test_rota_publica_e_responde_com_os_ids(self):
+        p1, p2, p3 = self._patches(cenario_br101())
+        with p1, p2, p3:
+            status, corpo = self.post("/policy-recommendation")
+        self.assertEqual(status, 200)
+        self.assertEqual(corpo["candidatos"], 1)
+        self.assertEqual(
+            corpo["publicadas"],
+            ["urn:ngsi-ld:PolicyRecommendation:g4-br-101-202612191630"],
+        )
+
+    def test_rota_responde_404_sem_candidato(self):
+        p1, p2, p3 = self._patches({"Alert": [], "TrafficFlowObserved": [],
+                                    "CitizenReport": []})
+        with p1, p2, p3:
+            status, _ = self.post("/policy-recommendation")
+        self.assertEqual(status, 404)
+
+    def test_com_severidades_iguais_o_lider_sai_pelo_desempate_de_id(self):
+        p1, p2, p3 = self._patches(cenario_br101())
+        with p1, p2, p3:
+            self.post("/policy-recommendation")
+        broker_uri, tenant, _ = self.publicadas[0]
+        self.assertEqual(tenant, "natal")
+        self.assertEqual(broker_uri, "http://broker")
+
+    def test_publica_no_broker_do_municipio_do_alerta_mais_severo(self):
+        entidades = cenario_br101()
+        # rebaixa o alerta de Natal: a liderança passa para Parnamirim,
+        # que mora no outro broker
+        entidades["Alert"][1]["severity"] = {"type": "Property", "value": "medium"}
+        p1, p2, p3 = self._patches(entidades)
+        with p1, p2, p3:
+            self.post("/policy-recommendation")
+        broker_uri, tenant, _ = self.publicadas[0]
+        self.assertEqual(tenant, "parnamirim")
+        self.assertEqual(broker_uri, "http://metro")
+
+    def test_rota_responde_503_sem_broker_configurado(self):
+        webhook.AIWebhook.broker_uri = ""
+        status, _ = self.post("/policy-recommendation")
+        self.assertEqual(status, 503)
+
+    def test_entidade_publicada_usa_scope_level_e_nao_scope(self):
+        p1, p2, p3 = self._patches(cenario_br101())
+        with p1, p2, p3:
+            self.post("/policy-recommendation")
+        _, _, entidade = self.publicadas[0]
+        self.assertNotIn("scope", entidade)
+        self.assertEqual(entidade["scopeLevel"]["value"], "inter")
+
+
+class ConfiguracaoTenantsTests(unittest.TestCase):
+    def test_parse_tenants_usa_broker_padrao_quando_nao_ha_arroba(self):
+        self.assertEqual(
+            webhook.parse_tenants("natal,parnamirim", "http://padrao"),
+            [("natal", "http://padrao"), ("parnamirim", "http://padrao")],
+        )
+
+    def test_parse_tenants_aceita_broker_proprio_por_tenant(self):
+        self.assertEqual(
+            webhook.parse_tenants("natal,parnamirim@http://metro:1026", "http://padrao"),
+            [("natal", "http://padrao"), ("parnamirim", "http://metro:1026")],
+        )
+
+    def test_parse_tenants_ignora_entradas_vazias(self):
+        self.assertEqual(
+            webhook.parse_tenants(" natal , ,", "http://padrao"),
+            [("natal", "http://padrao")],
+        )
+
+
+if __name__ == "__main__":
+    unittest.main()

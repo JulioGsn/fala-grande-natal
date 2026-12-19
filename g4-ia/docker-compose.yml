@@ -7,7 +7,12 @@ services:
       GROQ_API_KEY: ${GROQ_API_KEY:-}
       BROKER_URI: ${BROKER_URI:-}
       BROKER_TENANT: ${BROKER_TENANT:-natal}
+      BROKER_TENANTS: ${BROKER_TENANTS:-natal,parnamirim@http://orion-metro:1026}
       AI_WEBHOOK_URI: ${AI_WEBHOOK_URI:-}
+      SCOPE_ATTRIBUTE: ${SCOPE_ATTRIBUTE:-scopeLevel}
+      CORRELATION_WINDOW_MINUTES: ${CORRELATION_WINDOW_MINUTES:-30}
+      CORRELATION_MIN_REPORTS: ${CORRELATION_MIN_REPORTS:-2}
+      CORRELATION_SPEED_THRESHOLD: ${CORRELATION_SPEED_THRESHOLD:-20}
     volumes:
       # o módulo virou vários arquivos: webhook.py importa orion.py e os demais
       - ./:/app:ro
