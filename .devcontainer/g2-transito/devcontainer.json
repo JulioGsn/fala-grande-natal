@@ -1,0 +1,17 @@
+{
+  "name": "G2 · Trânsito e Transporte",
+  "build": { "dockerfile": "Dockerfile" },
+  "features": {
+    "ghcr.io/devcontainers/features/docker-in-docker:2": {},
+    "ghcr.io/devcontainers/features/github-cli:1": {}
+  },
+  "hostRequirements": {
+    "cpus": 2,
+    "memory": "8gb"
+  },
+  "postStartCommand": "docker network inspect fala-g1 >/dev/null 2>&1 || docker network create fala-g1; cd g2-transito && ([ -f .env ] || printf 'ORION_NATAL_URL=https://redesigned-potato-76vqg5r4x5cg5p-1026.app.github.dev\\nORION_METRO_URL=https://redesigned-potato-76vqg5r4x5cg5p-1027.app.github.dev\\nNGSILD_CONTEXT_URL=http://g1-context/context.jsonld\\n' > .env) && docker compose up -d --build",
+  "forwardPorts": [8002],
+  "portsAttributes": {
+    "8002": { "label": "Painel do G2", "onAutoForward": "notify" }
+  }
+}
