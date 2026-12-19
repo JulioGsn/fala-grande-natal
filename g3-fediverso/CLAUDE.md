@@ -115,8 +115,8 @@ Headers: `Content-Type: application/ld+json` e `Accept: application/ld+json`. Qu
 2. **`theme`** é enum: `transito`, `transporte`, `saude`, `seguranca`, `outro` (sem acento). `#onibus` mapeia para `transporte`.
 3. **`location` é obrigatória.** Sem local reconhecido, vai o centroide do `Municipality`, sem `address_string` nem `refRoadSegment` (regra aceita pelo G1 em 17/12, está no schema).
 4. **IDs com maiúscula** (`Municipality:Parnamirim`, `RoadSegment:Parnamirim:BR101`). Nosso esboço usava minúsculas e `br101-km95`: não existe segmento por km, só um `RoadSegment` BR101 por município, posicionado no centroide.
-5. **`PolicyRecommendation` não cobre a devolutiva**: `municipality` é um único Relationship (sem lista de afetados, ainda que `scope` possa ser `inter`), `evidence` é lista de strings sem dizer que são IDs de `CitizenReport`, e **não há campo com o texto de resposta aprovado**. Status do G5: `emAnalise`, `aprovada`, `rejeitada` (nossos exemplos antigos usavam `pending`/`approved`/`rejected`).
-6. **Subscrições são por tenant**: para ouvir `PolicyRecommendation` aprovada, criar uma subscrição em cada tenant que G4/G5 usarem (5 no total). Não assumir que a federação propaga subscrições.
+5. **`PolicyRecommendation` (19/12):** `citizenResponse` e `affectedMunicipalities` já são usados por G3 e G5, mas ainda não estão no schema nem no `@context` (caem no vocabulário padrão). Quando o G1 incluir os termos, o nome expandido muda: recriar as entidades antigas. `scope` é obrigatório no schema, mas o Orion 1.14 o descarta.
+6. **Tudo é por tenant**, inclusive as consultas: a devolutiva lê os 5. Não assumir que a federação propaga subscrições.
 7. ~~`refMunicipality` no seed~~ e ~~extras do `CitizenReport` fora do `@context`~~: resolvidos pelo G1 em 17/12 (commit `f71a90c`). O schema agora descreve os extras; `CitizenReport.status` é `open` ou `closed`.
 
 ### Suspeitas sobre o G1 (resolvidas pelo G1 em 16/12/2026, commits `028ec5c` e `39fb9a7`)
@@ -135,7 +135,7 @@ Headers: `Content-Type: application/ld+json` e `Accept: application/ld+json`. Qu
 
 - Na crise da BR-101 (`POST http://localhost:8002/scenario/br101_crisis`), publica `Alert` `urn:ngsi-ld:Alert:Parnamirim:BR101-acidente` na divisa Parnamirim/Natal (`[-35.236, -5.8865]`) e `TrafficFlowObserved:<Município>:BR101` ligados a `RoadSegment:<Município>:BR101` por `refRoadSegment`.
 - Usa `municipality` (Relationship) e `@context` `http://g1-context/context.jsonld`, igual ao que planejamos.
-- Entra na rede `fala-g1` como externa, o mesmo modelo previsto para a ponte e o webhook. O `simulador/` pode disparar o cenário do G2 antes de postar.
+- Entra na rede `fala-g1` como externa, o mesmo modelo da ponte e da devolutiva. O `simulador/` dispara o cenário do G2 antes de postar.
 
 ## Orion público do G1 e Codespaces (18/12/2026)
 
@@ -153,7 +153,7 @@ Headers: `Content-Type: application/ld+json` e `Accept: application/ld+json`. Qu
    - Município, nesta ordem: hashtag, bairro ou via, conta @cidade mencionada, instância do autor.
    - ID e pseudônimo são **HMAC com salt**, não `sha256(uri)`: os posts são públicos e daria para refazer o hash. O salt fica em `data/ponte/ponte.db`; **apagar esse arquivo muda os IDs e perde o vínculo relato-post**.
    - A tabela `relato` guarda `instancia`, `status_id` e `acct`, que a devolutiva usa para responder na thread.
-   - Nomes de pessoas escritos por extenso no texto não são removidos (limitação conhecida).
+   - Limitações conhecidas de privacidade: nomes escritos por extenso não são removidos, e o texto quase literal permite achar o post público (e o autor) por busca.
    - `gazetteer.json`: bairros e vias do OpenStreetMap; pontos da BR-101 iguais aos do G2.
    - Testes: `cd ponte && python3 -m unittest`.
    - Só descarta post quando o Orion diz que o dado é inválido (207, 400, 422). 401, 404, 429, 5xx e queda de rede são tentados de novo.
@@ -161,12 +161,12 @@ Headers: `Content-Type: application/ld+json` e `Accept: application/ld+json`. Qu
 2. **`ponte/devolutiva.py` — feita em 18/12/2026; só testada em ensaio contra o G1 público.**
    - **Polling** das `PolicyRecommendation` com `status = aprovada` nos 5 tenants, e não subscrição: o Orion do Codespace não alcança um webhook no Mac.
    - **Sem `--publicar`, só ensaia** (inclusive pelo compose). O modo contínuo ignora aprovações anteriores à primeira execução; para essas, usar `--id`.
-   - Publica só o `citizenResponse` (G5: obrigatório, até 400 caracteres, gravado junto com o status). Posta nas contas oficiais do município e dos relatos citados, e responde nas threads.
+   - Publica só o `citizenResponse` (G5: obrigatório, até 400 caracteres, gravado junto com o status). Posta nas contas oficiais do município, dos `affectedMunicipalities` (opcional, usado pelo G5) e dos relatos citados, e responde nas threads.
    - Relatos de origem: ids de `CitizenReport` em `evidence` ou `sourceReports`. O G4 ainda não confirmou que vai informá-los.
    - A tabela `devolutiva` e o `Idempotency-Key` evitam post repetido. Depois de responder, o `CitizenReport` passa a `closed`.
    - No Orion 1.14, `scope` é descartado na gravação e lista de um item volta como valor simples.
 3. **`simulador/` — feito em 18/12/2026.** Posta `roteiro.json` (ou `--roteiro roteiro-municipios.json`, que cobre os 5 municípios) com as contas de cidadãos, depois de disparar a crise no G2 (`--sem-g2` e `--rapido` são opcionais).
-4. **Compose integrado.** Ponte e simulador ficam em profiles porque a rede externa `fala-g1` só existe com o G1 no ar. O webhook deve seguir o mesmo modelo.
+4. **Compose integrado.** Ponte, devolutiva e simulador ficam em profiles porque a rede externa `fala-g1` só existe com o G1 no ar.
 
 ### Esboço do CitizenReport (válido no schema do G1, conferido em 15/12/2026)
 
@@ -192,7 +192,8 @@ Obrigatórios do contrato + extras da turma/Open311. `service_request_id`, `requ
 
 ### Pedidos pendentes (vão pelo Docs, para o G1 atualizar `contrato/`)
 
-- **G4/G1:** `PolicyRecommendation` com lista de municípios afetados e referência explícita aos `CitizenReport` de origem.
-- **G5/G1:** campo com o texto de resposta ao cidadão, aprovado pelo gestor, e confirmar o enum `emAnalise`/`aprovada`/`rejeitada`.
+- **G4:** publicar a `PolicyRecommendation`, com os ids dos `CitizenReport` em `evidence` e os municípios em `affectedMunicipalities`; atender também Parnamirim.
+- **G1:** incluir `citizenResponse` e `affectedMunicipalities` no contrato, resolver o `scope` e ligar o Codespace para o ensaio.
+- **G5:** ligar o login na demo. O campo de resposta e os valores de `status` estão resolvidos.
 - ~~**G1:** extras do `CitizenReport`, regra de `location`, `municipality` no seed, contexto do seed e registrations~~ (tudo resolvido até 17/12).
 - Detalhe completo em `docs/pedidos-g1.md`.

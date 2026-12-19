@@ -5,8 +5,10 @@ O G3 é o único grupo que lida com usuários reais e também fecha o ciclo da d
 ## Arquitetura do G3
 
 1. **Instâncias Mastodon (v4.7.9), uma por município.** Natal e Parnamirim já estão no ar e federando. São Gonçalo, Macaíba e Extremoz podem entrar depois como contas @cidade numa dessas instâncias, para poupar memória (cada instância usa cerca de 1 GB).
-2. **Bot de ingestão (fediverso → NGSI-LD).** Escuta posts e menções, normaliza e faz upsert de CitizenReport no Orion-LD do município.
-3. **Bot de devolutiva (NGSI-LD → fediverso).** Recebe a notificação de uma subscrição NGSI-LD sobre PolicyRecommendation. Quando o status vira aprovado, responde nas threads originais e publica nas contas @cidade envolvidas. Quem chama o bot é o Orion, não o G5, o que respeita a regra de ouro.
+2. **Ponte (fediverso → NGSI-LD).** Lê posts e menções, normaliza e faz upsert de CitizenReport no Orion-LD do município.
+3. **Devolutiva (NGSI-LD → fediverso).** Consulta no Orion, a cada 15 s, as PolicyRecommendation aprovadas nos 5 tenants. Publica o `citizenResponse` nas contas @cidade dos municípios afetados, responde nas threads dos relatos citados e muda cada relato para `closed`. Sem `citizenResponse`, nada sai. Toda a comunicação é com o Orion, nunca com o G5, o que respeita a regra de ouro.
+
+**Por que consulta periódica, e não subscrição:** nas sessões de integração o Orion roda no Codespace do G1 e não alcança um webhook na nossa máquina. A consulta funciona igual no ambiente local e na nuvem, sem URL pública, ao custo de até 15 s de atraso.
 
 ## Federação e HTTPS
 
@@ -19,7 +21,8 @@ A federação exige TLS. Está resolvido no próprio docker compose: um Caddy co
 - **Idempotência:** ID urn:ngsi-ld:CitizenReport:\<HMAC da URI do post com salt privado\>. Um hash simples permitiria ligar o relato ao post, que é público.
 - **Geolocalização:** o município sai da instância ou da hashtag; o local, de um gazetteer de bairros e vias, casando nomes como "BR-101" com o RoadSegment do G1 (refRoadSegment).
 - **Categorização inicial** por hashtag e palavras-chave (#transito/#trânsito, #onibus, #saude, #seguranca), com e sem acento, gerando o `theme` do contrato (#onibus vira `transporte`). Classificação com LLM é tarefa do G4.
-- **LGPD:** autor só como hash com salt; coordenadas com 3 casas decimais (cerca de 100 m); sem handle nem menções a pessoas no texto; o vínculo entre relato e post original fica num SQLite privado do bot, fora do Orion.
+- **LGPD:** autor só como hash com salt; coordenadas com 3 casas decimais (cerca de 100 m); sem handle nem menções a pessoas no texto; o vínculo entre relato e post original fica num SQLite privado, fora do Orion.
+- **Limitação de privacidade conhecida:** O texto do relato segue quase literal para o Orion. Como o post é público, buscar esse texto no Mastodon pode levar ao autor: o hash protege o identificador, não o conteúdo. Nomes escritos por extenso também não são removidos. Numa implantação real, seria preciso consentimento e reescrita ou resumo do texto.
 
 ## Contrato do CitizenReport
 
@@ -27,14 +30,14 @@ O G1 publicou o schema em `contrato/schemas/CitizenReport.schema.json`. Os campo
 
 ```json
 {
-  "id": "urn:ngsi-ld:CitizenReport:<sha256>",
+  "id": "urn:ngsi-ld:CitizenReport:<hmac>",
   "type": "CitizenReport",
   "theme": {"type": "Property", "value": "transito"},
   "description": {"type": "Property", "value": "Ônibus parado há 40 min na BR-101 sentido Natal"},
   "channel": {"type": "Property", "value": "fediverse"},
   "municipality": {"type": "Relationship", "object": "urn:ngsi-ld:Municipality:Parnamirim"},
   "location": {"type": "GeoProperty", "value": {"type": "Point", "coordinates": [-35.263, -5.916]}},
-  "service_request_id": {"type": "Property", "value": "<sha256>"},
+  "service_request_id": {"type": "Property", "value": "<hmac>"},
   "requested_datetime": {"type": "Property", "value": {"@type": "DateTime", "@value": "2026-12-20T07:42:00Z"}},
   "status": {"type": "Property", "value": "open"},
   "address_string": {"type": "Property", "value": "BR-101 sentido Natal, Parnamirim"},
@@ -50,10 +53,10 @@ O G1 publicou o schema em `contrato/schemas/CitizenReport.schema.json`. Os campo
 - **Relato sem local reconhecido:** como `location` é obrigatória, usamos o centroide do município, sem address_string nem refRoadSegment.
 - **LGPD:** não usamos `email`, `first_name`, `last_name`, `phone`, `account_id`, `device_id` nem `media_url`.
 
-Acordos que decidem se a devolutiva funciona (pedidos ao G1 neste Docs):
+Acordos com os outros grupos para a devolutiva:
 
-- **Com o G4:** `PolicyRecommendation` hoje tem um único `municipality` e `evidence` como lista de textos. Precisamos da lista de municípios afetados e de uma referência explícita aos `CitizenReport` de origem.
-- **Com o G5:** o status já está definido (`emAnalise`, `aprovada`, `rejeitada`), mas falta um campo com o texto de resposta ao cidadão, aprovado pelo gestor.
+- **Com o G4 (aberto):** publicar a `PolicyRecommendation` com os ids dos `CitizenReport` usados em `evidence` e os municípios em `affectedMunicipalities`. Sem os ids, sai só o post das contas oficiais, sem resposta nas threads.
+- **Com o G5 (resolvido em 18/12):** o cockpit grava `status` e `citizenResponse` (até 400 caracteres) na mesma requisição.
 
 ## Cronograma
 
@@ -61,7 +64,7 @@ Acordos que decidem se a devolutiva funciona (pedidos ao G1 neste Docs):
 | :- | :- |
 | 1 | Duas instâncias Mastodon federadas com @natal e @parnamirim (feito) e proposta do CitizenReport entregue ao G1 no Docs (feito; extras incluídos no contrato em 17/12) |
 | 2 | Bot de ingestão publicando no Orion e simulador de cidadãos com o roteiro da BR-101 (feito em 18/12) |
-| 3 | Subscrição NGSI-LD, webhook de devolutiva e respostas nas threads |
+| 3 | Devolutiva nas contas oficiais e nas threads (feita em 18/12 e validada no ambiente local; falta repetir com o cockpit real) |
 | 4 | Ensaio da demo ponta a ponta e as outras três cidades, se der tempo |
 
 O simulador tira a dependência de gente digitando ao vivo na apresentação e serve aos outros grupos para testar desde a semana 2.
@@ -86,11 +89,14 @@ O simulador tira a dependência de gente digitando ao vivo na apresentação e s
 - [x] Simulador de cidadãos com o roteiro da BR-101
 
 ### Semana 3: devolutiva
-- [ ] Subscrição NGSI-LD em PolicyRecommendation aprovada, uma por tenant
-- [ ] Webhook que responde nas threads e publica em @natal e @parnamirim, só com texto aprovado pelo gestor
+- [x] Consulta das PolicyRecommendation aprovadas nos 5 tenants (no lugar da subscrição)
+- [x] Posts nas contas oficiais e respostas nas threads, só com texto aprovado pelo gestor
+- [x] Posts em todos os municípios de `affectedMunicipalities` (19/12)
+- [x] Aprovação real pelo cockpit do G5, com `citizenResponse` (18/12)
+- [ ] Publicar uma devolutiva aprovada no cockpit real, com o Orion do G1 na nuvem
 
 ### Semana 4: demo
-- [ ] docker compose up subindo tudo, inclusive na primeira execução
+- [ ] Testar a primeira execução num clone limpo
 - [x] README do grupo cobrindo o bot e o simulador
-- [ ] Ensaio da demo ponta a ponta
+- [ ] Ensaio da demo ponta a ponta, com recomendação gerada pelo G4
 - [ ] São Gonçalo, Macaíba e Extremoz como contas @cidade (se der tempo)

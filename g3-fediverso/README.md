@@ -93,6 +93,7 @@ O Orion de lá é público e compartilhado: use só os posts do simulador.
 Quando o gestor aprova uma `PolicyRecommendation` no cockpit do G5, a devolutiva publica o
 `citizenResponse` na conta oficial do município e responde aos posts dos relatos citados em
 `evidence`. Sem `citizenResponse`, nada é publicado. Cada relato respondido passa a `closed`.
+Se a recomendação trouxer `affectedMunicipalities`, as contas oficiais desses municípios também publicam.
 
 ```bash
 # Ensaio (padrão): mostra o que sairia, sem postar
@@ -128,6 +129,8 @@ curl -sk --resolve parnamirim.fala.test:443:127.0.0.1 \
 
 ## Cuidados
 
+- **Privacidade:** o texto do relato segue quase literal para o Orion. Como o post é público, buscar esse texto no Mastodon pode levar ao autor: o hash protege o identificador, não o conteúdo.
+  Use só dados fictícios.
 - `LOCAL_DOMAIN` é a identidade da instância na federação; não mude depois do primeiro boot.
 - `02-secrets.sh` não sobrescreve env existente: trocar `SECRET_KEY_BASE` ou as chaves
   `ACTIVE_RECORD_ENCRYPTION_*` depois corrompe dados.
