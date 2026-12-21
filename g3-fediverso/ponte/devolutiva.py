@@ -48,9 +48,11 @@ def em_lista(valor):
 
 
 def relatos_citados(rec):
-    """Ids de CitizenReport em sourceReports (proposta do G3) ou evidence."""
-    ids = em_lista(rec.get("sourceReports", {}).get("object"))
-    ids += em_lista(rec.get("evidence", {}).get("value"))
+    """Ids de CitizenReport em sourceReports (é onde o G4 publica) ou evidence."""
+    ids = [
+        *em_lista(rec.get("sourceReports", {}).get("object")),
+        *em_lista(rec.get("evidence", {}).get("value")),
+    ]
     return list(dict.fromkeys(i for i in ids if str(i).startswith("urn:ngsi-ld:CitizenReport:")))
 
 
