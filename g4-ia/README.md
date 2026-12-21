@@ -75,9 +75,27 @@ está em
 `BROKER_TENANTS` aceita `tenant` ou `tenant@uri`. O padrão cobre os **cinco**
 municípios da Grande Natal (Natal no `orion-natal`; Parnamirim, São Gonçalo,
 Macaíba e Extremoz no `orion-metro`) — a recomendação pode nascer em qualquer
-um deles, não só em Natal. A leitura funciona a partir de
-um broker só, porque o G1 federa os brokers; a escrita precisa ir ao broker dono
-do tenant, daí a forma com `@`.
+um deles, não só em Natal. **Leitura e escrita vão ao broker dono do tenant**,
+daí a forma com `@`.
+
+O G1 tirou o `CitizenReport` da federação por privacidade. Com isso, ler os
+cinco municípios por um broker só devolveria os relatos apenas de Natal — e sem
+erro nenhum, só uma lista vazia. Na BR-101 a recomendação sairia com a evidência
+incompleta, ou nem seria criada por faltar `CORRELATION_MIN_REPORTS` relatos na
+janela; e o G3 ficaria sem os ids de `sourceReports` para responder ao cidadão
+de Parnamirim. `Alert` e `TrafficFlowObserved` seguem na federação, então
+chegariam de qualquer jeito. Por isso `collect()` consulta cada tenant no broker
+dele.
+
+Na nuvem, o padrão não serve: `http://orion-metro:1026` só existe dentro da rede
+do Docker. No Codespace do G1, aponte os tenants do metropolitano para a URL
+pública da porta 1027:
+
+```sh
+METRO="https://<codespace>-1027.app.github.dev"
+BROKER_URI="https://<codespace>-1026.app.github.dev"
+BROKER_TENANTS="natal,parnamirim@$METRO,saogoncalo@$METRO,macaiba@$METRO,extremoz@$METRO"
+```
 
 ## Scripts e testes
 

@@ -1,7 +1,11 @@
 """Conversa com o Orion-LD: consulta, coleta multi-tenant e publicação.
 
-Nenhuma consulta usa `local=true`: isso desligaria a federação entre os brokers
-do G1 e esconderia as entidades dos outros municípios.
+A coleta lê cada município no broker dono dele. O G1 tirou o `CitizenReport` da
+federação por privacidade, então a consulta por tipo num broker só volta sem os
+relatos dos outros municípios — sem erro, apenas vazia.
+
+Nenhuma consulta usa `local=true`: a federação continua valendo para os demais
+tipos e desligá-la esconderia o que um broker encaminha do outro.
 """
 
 import json
@@ -56,11 +60,16 @@ def broker_items(broker_uri, tenant, resource, **filters):
         offset += len(page)
 
 
-def collect(broker_uri, tenants, types):
-    """Lê cada tipo em cada tenant. Um tenant fora do ar não derruba os outros."""
+def collect(tenants, types):
+    """Lê cada tipo no broker dono de cada tenant.
+
+    `tenants` é `[(tenant, broker_uri), ...]`. Ler tudo por um broker só
+    dependeria da federação, e o `CitizenReport` saiu dela. Um broker fora do ar
+    não derruba os outros.
+    """
     collected = {entity_type: [] for entity_type in types}
     for entity_type in types:
-        for tenant in tenants:
+        for tenant, broker_uri in tenants:
             try:
                 entities = list(broker_items(
                     broker_uri, tenant, "entities", type=entity_type,

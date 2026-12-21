@@ -237,8 +237,9 @@ def decided_status(entity):
 def parse_tenants(raw, default_broker_uri):
     """`natal,parnamirim@http://metro:1026` -> [(tenant, broker_uri), ...].
 
-    A escrita precisa ir ao broker dono do tenant: a federação do G1 resolve
-    leitura, mas não garante que uma criação seja encaminhada.
+    Leitura e escrita vão ao broker dono do tenant. A criação nunca foi
+    encaminhada pela federação, e a leitura do `CitizenReport` também não é
+    mais: o G1 tirou esse tipo da federação por privacidade.
     """
     tenants = []
     for entry in (raw or "").split(","):
@@ -258,12 +259,13 @@ def tenant_of(municipality_urn, tenants):
     return tenants[0] if tenants else (None, None)
 
 
-def publish_recommendations(broker_uri, tenants, groq_api_key, *, now=None,
+def publish_recommendations(tenants, groq_api_key, *, now=None,
                             window_minutes=None, min_reports=None,
                             speed_threshold=None):
+    """`tenants` é `[(tenant, broker_uri), ...]`: cada município no broker dele."""
     now = now or utc_now()
     window = window_minutes or int(os.environ.get("CORRELATION_WINDOW_MINUTES", "30"))
-    entities = collect(broker_uri, [t for t, _ in tenants], list(CORRELATION_TYPES))
+    entities = collect(tenants, list(CORRELATION_TYPES))
     candidates = correlate(
         entities,
         now=now,
@@ -444,7 +446,7 @@ class AIWebhook(BaseHTTPRequestHandler):
             return
         try:
             result = publish_recommendations(
-                self.broker_uri, self.broker_tenants, self.groq_api_key
+                self.broker_tenants, self.groq_api_key
             )
         except (OSError, ValueError, KeyError, TypeError) as error:
             self.log_error("Policy recommendation failed: %s", type(error).__name__)
