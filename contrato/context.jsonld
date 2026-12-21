@@ -28,7 +28,12 @@
       "service_request_id": "https://uri.fala-grande-natal.br/service_request_id",
       "requested_datetime": "https://uri.fala-grande-natal.br/requested_datetime",
       "address_string": "https://uri.fala-grande-natal.br/address_string",
-      "reporterPseudonym": "https://uri.fala-grande-natal.br/reporterPseudonym"
+      "reporterPseudonym": "https://uri.fala-grande-natal.br/reporterPseudonym",
+      "scopeLevel": "https://uri.fala-grande-natal.br/scopeLevel",
+      "affectedMunicipalities": "https://uri.fala-grande-natal.br/affectedMunicipalities",
+      "sourceReports": "https://uri.fala-grande-natal.br/sourceReports",
+      "citizenResponse": "https://uri.fala-grande-natal.br/citizenResponse",
+      "llmModel": "https://uri.fala-grande-natal.br/llmModel"
     }
   ]
 }

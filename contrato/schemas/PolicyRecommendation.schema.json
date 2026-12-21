@@ -4,7 +4,7 @@
   "title": "PolicyRecommendation",
   "description": "Recomendação de política com evidências. Publica: G4 (conteúdo) e G5 (status). Consome: G5, G3, G4.",
   "type": "object",
-  "required": ["id", "type", "municipality", "scope", "summary", "status", "evidence"],
+  "required": ["id", "type", "municipality", "scopeLevel", "summary", "status", "evidence"],
   "properties": {
     "id": {
       "type": "string",
@@ -24,7 +24,7 @@
         }
       }
     },
-    "scope": {
+    "scopeLevel": {
       "type": "object",
       "required": ["type", "value"],
       "properties": {

@@ -55,6 +55,9 @@ done
 [ "$seed_ok" = 1 ] \
   || { echo "ERRO: seed não terminou depois do último start do Orion. Veja: cd g1-core && docker compose logs seed (ou rode de novo: docker compose up -d seed)" >&2; exit 1; }
 
+echo "== @context nos brokers (o git pull pode ter trazido contrato novo)"
+./scripts/recarregar-contexto.sh
+
 echo "== Subscriptions do QuantumLeap"
 ./scripts/reativar-subscriptions.sh
 

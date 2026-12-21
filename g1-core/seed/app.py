@@ -52,11 +52,12 @@ TENANTS: dict[str, dict[str, Any]] = {
     },
 }
 
+# Sem CitizenReport: relato de cidadão não atravessa de um broker para o outro.
+# Isso só tira o relato da consulta por tipo; a consulta por id ainda atravessa (Orion-LD 1.14), e quem decide acesso é o PEP.
 FED_TYPES = [
     "Municipality",
     "RoadSegment",
     "WeatherObserved",
-    "CitizenReport",
     "DiscussionSummary",
     "PolicyRecommendation",
     "Alert",
