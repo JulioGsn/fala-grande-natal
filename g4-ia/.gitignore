@@ -1,3 +1,6 @@
-# O .env guarda a GROQ_API_KEY e as URLs do Codespace: nunca sobe.
-# O .gitignore da raiz só cobre .env.local, por isso este arquivo existe.
+# O .env guarda a GROQ_API_KEY: nunca sobe.
 .env
+
+# Banco local, fora do volume do container.
+*.sqlite
+*.sqlite-*
