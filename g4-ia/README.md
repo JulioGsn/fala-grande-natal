@@ -118,15 +118,34 @@ BROKER_URI="https://<codespace>-1026.app.github.dev"
 BROKER_TENANTS="natal,parnamirim@$METRO,saogoncalo@$METRO,macaiba@$METRO,extremoz@$METRO"
 ```
 
-### Relato sem trecho de via entra pelo tema (pendente)
+### Que relato conta para o corredor
 
-`_matches` em [correlation.py](correlation.py) aceita o relato pelo
-`refRoadSegment`; **sem ele, aceita por tema de trânsito mais município**. Num
-ciclo completo rodado pelo G3, um "semáforo apagado" em outro ponto da cidade
-entrou na recomendação da BR-101 e acabou recebendo a resposta do acidente.
-Exigir `refRoadSegment` reduziria a contagem de relatos e poderia derrubar a
-recomendação por `CORRELATION_MIN_REPORTS`; usar proximidade exige `location`
-nos relatos. Decisão em aberto — nada mudou no código ainda.
+`_matches` em [correlation.py](correlation.py) exige **`refRoadSegment` apontando
+para um trecho do corredor, e tema de trânsito ou transporte**. Relato sem o
+campo fica de fora, e relato de outro tema também, ainda que cite a via.
+
+Antes, sem `refRoadSegment` o relato entrava por tema mais município. Num ciclo
+completo rodado pelo G3, um "semáforo apagado no cruzamento" em outro ponto de
+Natal entrou na recomendação da BR-101 — e, como o G3 responde pelos ids de
+`sourceReports`, esse cidadão recebeu a resposta de um acidente que não era o
+problema dele.
+
+Dois caminhos foram descartados:
+
+- **Proximidade pelo trecho de via.** O seed do G1 põe o `RoadSegment:<slug>:BR101`
+  nas coordenadas do `Municipality`, o centroide — que é exatamente onde o G3
+  coloca o relato sem local reconhecido. Medir distância até o trecho aceitaria
+  os relatos vagos e rejeitaria os da BR-101, que o G3 põe num ponto da rodovia,
+  a uns 8 km dali em Natal.
+- **Exigir local identificado** (`refRoadSegment` ou `address_string`), mantendo
+  o fallback para quem caiu no centroide. Não resolveria o caso relatado: o post
+  do semáforo não nomeia lugar reconhecível, então cairia no centroide e
+  continuaria entrando.
+
+No roteiro da demo do G3 a regra deixa **4 dos 7 posts**, acima do
+`CORRELATION_MIN_REPORTS=2`, então a recomendação continua nascendo. Sai também
+o relato do desvio por Nova Parnamirim, que é consequência real do acidente mas
+não declara a via — preço aceito para não responder ao cidadão errado.
 
 ## Scripts e testes
 
