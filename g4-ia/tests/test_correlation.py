@@ -95,6 +95,10 @@ def cenario_br101(relatos=None):
         relato("urn:ngsi-ld:CitizenReport:g4-nat-prudente-01", "transito", MUN_NAT, 20, PRUDENTE),
         relato("urn:ngsi-ld:CitizenReport:g4-nat-saude-01", "saude", MUN_NAT, 25),
         relato("urn:ngsi-ld:CitizenReport:g4-nat-seguranca-01", "seguranca", MUN_NAT, 22),
+        # "Semáforo apagado no cruzamento #transito": post 7 do roteiro do G3.
+        # Trânsito, mesmo município, sem via reconhecida — nem refRoadSegment
+        # nem address_string. É o relato que recebeu a resposta do acidente.
+        relato("urn:ngsi-ld:CitizenReport:g4-nat-semaforo-01", "transito", MUN_NAT, 20),
     ]
     return {
         "Alert": [
@@ -135,6 +139,27 @@ class CorrelacaoTests(unittest.TestCase):
         self.assertNotIn("urn:ngsi-ld:CitizenReport:g4-nat-saude-01", ids)
         self.assertNotIn("urn:ngsi-ld:CitizenReport:g4-nat-seguranca-01", ids)
         self.assertEqual(len(ids), 5)
+
+    def test_semaforo_em_outro_ponto_nao_entra_na_br101(self):
+        """Caso relatado pelo G3 no ciclo completo: um "semáforo apagado" em
+        outro ponto de Natal entrou na recomendação da BR-101 e acabou
+        recebendo a resposta do acidente."""
+        candidato = correlate(self.entidades, now=AGORA)[0]
+        self.assertNotIn(
+            "urn:ngsi-ld:CitizenReport:g4-nat-semaforo-01",
+            {r["id"] for r in candidato.reports},
+        )
+
+    def test_relato_de_outro_tema_nao_entra_nem_citando_a_via(self):
+        """Tema manda também no caminho do trecho: relato de saúde que cite a
+        BR-101 não é evidência de trânsito."""
+        entidades = cenario_br101()
+        entidades["CitizenReport"].append(
+            relato("urn:ngsi-ld:CitizenReport:g4-nat-saude-br101", "saude",
+                   MUN_NAT, 8, BR101_NAT)
+        )
+        ids = {r["id"] for r in correlate(entidades, now=AGORA)[0].reports}
+        self.assertNotIn("urn:ngsi-ld:CitizenReport:g4-nat-saude-br101", ids)
 
     def test_municipality_vem_do_alerta_mais_severo(self):
         entidades = cenario_br101()
@@ -177,17 +202,14 @@ class CorrelacaoTests(unittest.TestCase):
         ])
         self.assertEqual(correlate(entidades, now=AGORA), [])
 
-    def test_relato_sem_road_segment_entra_por_tema_e_municipio(self):
+    def test_relato_sem_road_segment_fica_de_fora_do_corredor(self):
+        """Sem `refRoadSegment` não dá para saber se o relato é daquele
+        corredor. Só esses dois relatos, não sobra candidato."""
         entidades = cenario_br101(relatos=[
             relato("urn:ngsi-ld:CitizenReport:g4-sem-road-01", "transito", MUN_PNM, 10),
             relato("urn:ngsi-ld:CitizenReport:g4-sem-road-02", "transporte", MUN_NAT, 6),
         ])
-        ids = {r["id"] for r in correlate(entidades, now=AGORA)[0].reports}
-        self.assertEqual(
-            ids,
-            {"urn:ngsi-ld:CitizenReport:g4-sem-road-01",
-             "urn:ngsi-ld:CitizenReport:g4-sem-road-02"},
-        )
+        self.assertEqual(correlate(entidades, now=AGORA), [])
 
     def test_fluxo_livre_sem_congestionamento_nao_gera_candidato(self):
         entidades = cenario_br101()

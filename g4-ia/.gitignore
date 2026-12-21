@@ -1,3 +1,6 @@
+# O .env guarda a GROQ_API_KEY: nunca sobe.
+.env
+
+# Banco local, fora do volume do container.
 *.sqlite
 *.sqlite-*
-.env

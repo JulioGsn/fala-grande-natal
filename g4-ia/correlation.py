@@ -157,7 +157,7 @@ def correlate(entities, *, now, window_minutes=30, speed_threshold=20.0,
 
         corridor_reports = [
             report for report in reports
-            if _matches(report, roads, municipalities)
+            if _matches(report, roads)
         ]
         if len(corridor_reports) < min_reports:
             continue
@@ -193,12 +193,18 @@ def correlate(entities, *, now, window_minutes=30, speed_threshold=20.0,
     return candidates
 
 
-def _matches(report, roads, municipalities):
-    """Relato entra pelo trecho de via; sem trecho, por tema mais município."""
-    road = attribute(report, "refRoadSegment", "object")
-    if road:
-        return road in roads
-    return (
-        attribute(report, "theme") in TRAFFIC_THEMES
-        and attribute(report, "municipality", "object") in municipalities
-    )
+def _matches(report, roads):
+    """Relato entra pelo trecho de via declarado, e só se for de trânsito.
+
+    Aceitar por tema mais município fazia um "semáforo apagado" em outro ponto
+    da cidade entrar na recomendação da BR-101 — e, como o G3 responde pelos
+    ids de `sourceReports`, esse cidadão recebia a resposta do acidente. Sem
+    `refRoadSegment` não dá para saber de que corredor o relato fala: o G3 só
+    preenche esse campo quando o post cita a via.
+
+    O tema vale também aqui: relato de saúde que cite a BR-101 não é evidência
+    de trânsito.
+    """
+    if attribute(report, "theme") not in TRAFFIC_THEMES:
+        return False
+    return attribute(report, "refRoadSegment", "object") in roads

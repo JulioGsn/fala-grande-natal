@@ -102,6 +102,29 @@ class RotaPolicyRecommendationTests(unittest.TestCase):
             ["urn:ngsi-ld:PolicyRecommendation:g4-br-101-202612191630"],
         )
 
+    def test_rota_le_cada_municipio_no_broker_dele(self):
+        """O `CitizenReport` saiu da federação do G1: lendo tudo pelo broker de
+        Natal, os relatos dos outros municípios voltariam vazios, sem erro."""
+        lidos = []
+
+        def _collect(tenants, types):
+            lidos.append((list(tenants), list(types)))
+            return cenario_br101()
+
+        with self._patches(cenario_br101()):
+            with patch.object(webhook, "collect", _collect):
+                status, _ = self.post("/policy-recommendation")
+
+        self.assertEqual(status, 200)
+        self.assertEqual(
+            lidos,
+            [(
+                [("natal", "http://broker"), ("parnamirim", "http://metro")],
+                list(webhook.CORRELATION_TYPES),
+            )],
+        )
+        self.assertIn("CitizenReport", lidos[0][1])
+
     def test_rota_responde_404_sem_candidato(self):
         with self._patches({"Alert": [], "TrafficFlowObserved": [],
                             "CitizenReport": []}):

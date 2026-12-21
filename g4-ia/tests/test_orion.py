@@ -60,17 +60,30 @@ class OrionTestCase(unittest.TestCase):
         return patch.object(orion, "urlopen", self._fake_urlopen)
 
 
+TENANTS = [("natal", "http://natal"), ("parnamirim", "http://metro")]
+
+
 class CollectTests(OrionTestCase):
     def test_collect_nao_usa_local_true(self):
         with self._patch():
-            orion.collect("http://b", ["natal", "parnamirim"], ["Alert"])
+            orion.collect(TENANTS, ["Alert"])
         self.assertTrue(self.urls_pedidas)
         for url in self.urls_pedidas:
             self.assertNotIn("local=true", url)
 
+    def test_collect_le_cada_tenant_no_broker_dele(self):
+        """Sem isso, o `CitizenReport` dos outros municípios não chega: o G1
+        tirou esse tipo da federação, e a consulta volta vazia, sem erro."""
+        with self._patch():
+            orion.collect(TENANTS, ["CitizenReport"])
+        self.assertEqual(
+            sorted(url.split("/ngsi-ld/")[0] for url in self.urls_pedidas),
+            ["http://metro", "http://natal"],
+        )
+
     def test_collect_marca_o_tenant_de_origem(self):
         with self._patch():
-            resultado = orion.collect("http://b", ["natal", "parnamirim"], ["Alert"])
+            resultado = orion.collect(TENANTS, ["Alert"])
         self.assertEqual(
             {e["_tenant"] for e in resultado["Alert"]}, {"natal", "parnamirim"}
         )
@@ -78,7 +91,7 @@ class CollectTests(OrionTestCase):
     def test_collect_segue_com_tenant_fora_do_ar(self):
         self.tenants_fora_do_ar = {"parnamirim"}
         with self._patch(), self.assertLogs("g4-ia", level="WARNING") as registro:
-            resultado = orion.collect("http://b", ["natal", "parnamirim"], ["Alert"])
+            resultado = orion.collect(TENANTS, ["Alert"])
         self.assertEqual([e["_tenant"] for e in resultado["Alert"]], ["natal"])
         self.assertIn("parnamirim", "\n".join(registro.output))
 
