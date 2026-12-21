@@ -1,7 +1,28 @@
 # G4 · IA
 
-Crie o `.env` a partir de `.env.example` e configure `GROQ_API_KEY`,
-`BROKER_URI`, `BROKER_TENANT`, `BROKER_TENANTS` e `AI_WEBHOOK_URI`.
+Crie o `.env` a partir de `.env.example` e configure as variáveis abaixo.
+
+## Variáveis de ambiente
+
+**O `.env` não sobe para o GitHub**: ele guarda a `GROQ_API_KEY` e está no
+`g4-ia/.gitignore` (o `.gitignore` da raiz cobre só `.env.local`). Versionado é
+o `.env.example`, sempre com os valores em branco ou de exemplo. Se precisar
+passar a chave para alguém do grupo, mande fora do repositório.
+
+| Variável | Para que serve |
+| --- | --- |
+| `GROQ_API_KEY=` | Chave do Groq que redige o `summary`. Sem ela, o texto sai derivado das evidências. **Segredo: só no `.env`.** |
+| `BROKER_URI=` | Broker padrão, usado pelos tenants de `BROKER_TENANTS` sem `@` e pelas rotas `/sync` e `/discussion-summary`. |
+| `BROKER_TENANT=` | Tenant das rotas `/sync` e `/discussion-summary` (padrão `natal`). |
+| `BROKER_TENANTS=` | Tenants lidos e publicados, como `tenant` ou `tenant@uri`. Ver [Tenants e brokers](#tenants-e-brokers). |
+| `AI_WEBHOOK_URI=` | Endereço deste serviço que o Orion-LD chama ao notificar, como `http://g4-ia:8004/notify`. |
+| `SCOPE_ATTRIBUTE=` | Nome do atributo de escopo (padrão `scopeLevel`). **Nunca `scope`.** |
+| `CORRELATION_WINDOW_MINUTES=` | Janela da correlação em minutos (padrão `30`). |
+| `CORRELATION_MIN_REPORTS=` | Mínimo de relatos no corredor para gerar recomendação (padrão `2`). |
+| `CORRELATION_SPEED_THRESHOLD=` | Velocidade média em km/h abaixo da qual o trecho conta como congestionado (padrão `20`). |
+| `G4_DB_PATH=` | Caminho do SQLite (padrão `/data/entities.sqlite` no container). |
+
+## Como subir
 
 ```sh
 cd g4-ia
@@ -96,6 +117,16 @@ METRO="https://<codespace>-1027.app.github.dev"
 BROKER_URI="https://<codespace>-1026.app.github.dev"
 BROKER_TENANTS="natal,parnamirim@$METRO,saogoncalo@$METRO,macaiba@$METRO,extremoz@$METRO"
 ```
+
+### Relato sem trecho de via entra pelo tema (pendente)
+
+`_matches` em [correlation.py](correlation.py) aceita o relato pelo
+`refRoadSegment`; **sem ele, aceita por tema de trânsito mais município**. Num
+ciclo completo rodado pelo G3, um "semáforo apagado" em outro ponto da cidade
+entrou na recomendação da BR-101 e acabou recebendo a resposta do acidente.
+Exigir `refRoadSegment` reduziria a contagem de relatos e poderia derrubar a
+recomendação por `CORRELATION_MIN_REPORTS`; usar proximidade exige `location`
+nos relatos. Decisão em aberto — nada mudou no código ainda.
 
 ## Scripts e testes
 
