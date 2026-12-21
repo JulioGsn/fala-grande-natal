@@ -68,6 +68,12 @@ class Devolutiva(unittest.TestCase):
     def test_evidencia_unica_vem_como_texto(self):
         self.assertEqual(self.destinos(rec(evidencias=R1)), ["conta:natal", R1])
 
+    def test_formato_do_g4_e_recomendacao_nao_e_alterada(self):
+        r = rec(evidencias=["2 relatos de cidadãos sobre BR-101 (urn:ngsi-ld:Alert:a)"])
+        r["sourceReports"] = {"object": [R1, R2]}
+        self.assertEqual(self.destinos(r), ["conta:natal", "conta:parnamirim", R1, R2])
+        self.assertEqual(r["sourceReports"]["object"], [R1, R2])
+
     def test_relatos_de_duas_cidades_publicam_nas_duas(self):
         self.assertEqual(
             self.destinos(rec(evidencias=[R1, R2])), ["conta:natal", "conta:parnamirim", R1, R2]
