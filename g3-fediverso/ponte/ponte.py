@@ -20,6 +20,7 @@ log = logging.getLogger("ponte")
 
 INSTANCIAS = ["natal", "parnamirim"]
 INTERVALO = float(os.environ.get("PONTE_INTERVALO", "5"))
+LOTE = 40  # máximo de itens por consulta no Mastodon
 DADOS = Path(os.environ.get("PONTE_DADOS", "/dados"))
 ORION = {
     "natal": os.environ.get("ORION_NATAL", "http://orion-natal:1026"),
@@ -146,6 +147,11 @@ def ler_fonte(banco, fonte, buscar, tratar):
     O cursor só avança depois de cada item tratado: se o Orion ou o Mastodon cair,
     o próximo ciclo recomeça do ponto certo. Na primeira vez, começa do post mais
     recente, sem importar o histórico.
+
+    A consulta normal não usa min_id: o Mastodon limita as consultas paginadas
+    (min_id, max_id, since_id) a 300 por conta a cada 15 minutos, e a ponte faria
+    540. Só pagina a partir do cursor quando os mais recentes vêm todos novos,
+    sinal de que pode haver mais itens entre eles e o cursor.
     """
     linha = banco.execute("SELECT ultimo_id FROM cursor WHERE fonte = ?", (fonte,)).fetchone()
     if linha is None:
@@ -153,14 +159,22 @@ def ler_fonte(banco, fonte, buscar, tratar):
         salvar_cursor(banco, fonte, recentes[0]["id"] if recentes else "0")
         return
     ultimo = linha[0]
-    while True:
-        itens = sorted(buscar(min_id=ultimo, limit=40), key=lambda i: int(i["id"]))
-        if not itens:
-            return
-        for item in itens:
-            tratar(item)
-            ultimo = item["id"]
-            salvar_cursor(banco, fonte, ultimo)
+    novos = [i for i in buscar(limit=LOTE) if int(i["id"]) > int(ultimo)]
+    if len(novos) < LOTE:
+        tratar_em_ordem(banco, fonte, novos, tratar)
+        return
+    while itens := buscar(min_id=ultimo, limit=LOTE):
+        ultimo = tratar_em_ordem(banco, fonte, itens, tratar)
+
+
+def tratar_em_ordem(banco, fonte, itens, tratar):
+    """Trata do mais antigo para o mais recente, salvando o cursor a cada item."""
+    ultimo = None
+    for item in sorted(itens, key=lambda i: int(i["id"])):
+        tratar(item)
+        ultimo = item["id"]
+        salvar_cursor(banco, fonte, ultimo)
+    return ultimo
 
 
 def salvar_cursor(banco, fonte, ultimo):

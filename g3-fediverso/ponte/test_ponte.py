@@ -137,13 +137,22 @@ class Leitura(unittest.TestCase):
         self.processar(post("na BR-101", cidade="parnamirim", autor="natal"))
         self.assertEqual(len(self.gravados), 1)
 
+    @staticmethod
+    def mastodon(itens, paginadas):
+        """Como o Mastodon: sem min_id, os mais recentes; com min_id, os logo depois dele."""
+
+        def buscar(limit, min_id=None):
+            if min_id is None:
+                return list(reversed(itens))[:limit]
+            paginadas.append(min_id)
+            return list(reversed([i for i in itens if int(i["id"]) > int(min_id)][:limit]))
+
+        return buscar
+
     def test_queda_no_meio_retoma_sem_perder_nem_repetir(self):
         itens = [{"id": str(i)} for i in range(1, 6)]
         vistos, falhar = [], {"3"}
-
-        def buscar(limit, min_id="0"):
-            novos = [i for i in itens if int(i["id"]) > int(min_id)]
-            return list(reversed(novos[:2]))
+        buscar = self.mastodon(itens, [])
 
         def tratar(item):
             if item["id"] in falhar:
@@ -156,6 +165,22 @@ class Leitura(unittest.TestCase):
         falhar.clear()
         ponte.ler_fonte(self.banco, "f", buscar, tratar)
         self.assertEqual(vistos, ["1", "2", "3", "4", "5"])
+
+    def test_consulta_normal_nao_pagina(self):
+        # O Mastodon permite só 300 consultas paginadas por conta a cada 15 min.
+        itens, paginadas, vistos = [{"id": str(i)} for i in range(1, 7)], [], []
+        ponte.salvar_cursor(self.banco, "f", "4")
+        with mock.patch.object(ponte, "LOTE", 3):
+            ponte.ler_fonte(self.banco, "f", self.mastodon(itens, paginadas), lambda i: vistos.append(i["id"]))
+        self.assertEqual((vistos, paginadas), (["5", "6"], []))
+
+    def test_rajada_maior_que_o_lote_pagina_sem_perder(self):
+        itens, paginadas, vistos = [{"id": str(i)} for i in range(1, 8)], [], []
+        ponte.salvar_cursor(self.banco, "f", "0")
+        with mock.patch.object(ponte, "LOTE", 2):
+            ponte.ler_fonte(self.banco, "f", self.mastodon(itens, paginadas), lambda i: vistos.append(i["id"]))
+        self.assertEqual(vistos, [str(i) for i in range(1, 8)])
+        self.assertEqual(paginadas, ["0", "2", "4", "6", "7"])
 
     def test_so_descarta_dado_invalido(self):
         def responde(codigo):
