@@ -6,7 +6,7 @@ O G3 é o único grupo que lida com usuários reais e também fecha o ciclo da d
 
 1. **Instâncias Mastodon (v4.7.9), uma por município.** Natal e Parnamirim já estão no ar e federando. São Gonçalo, Macaíba e Extremoz podem entrar depois como contas @cidade numa dessas instâncias, para poupar memória (cada instância usa cerca de 1 GB).
 2. **Ponte (fediverso → NGSI-LD).** Lê posts e menções, normaliza e faz upsert de CitizenReport no Orion-LD do município.
-3. **Devolutiva (NGSI-LD → fediverso).** Consulta no Orion, a cada 15 s, as PolicyRecommendation aprovadas nos 5 tenants. Publica o `citizenResponse` nas contas @cidade dos municípios afetados, responde nas threads dos relatos citados e muda cada relato para `closed`. Sem `citizenResponse`, nada sai. Toda a comunicação é com o Orion, nunca com o G5, o que respeita a regra de ouro.
+3. **Devolutiva (NGSI-LD → fediverso).** Consulta no Orion, a cada 15 s, as PolicyRecommendation aprovadas nos 5 tenants. Publica o `citizenResponse` nas contas @cidade dos municípios afetados, responde nas threads dos relatos citados (`sourceReports`) e muda cada relato para `closed`. Sem `citizenResponse`, nada sai. Se o Orion falhar ao fechar o relato, a resposta não é repetida: só o fechamento é tentado de novo. Uma recomendação malformada no Orion compartilhado é ignorada, sem parar as outras. Toda a comunicação é com o Orion, nunca com o G5, o que respeita a regra de ouro.
 
 **Por que consulta periódica, e não subscrição:** nas sessões de integração o Orion roda no Codespace do G1 e não alcança um webhook na nossa máquina. A consulta funciona igual no ambiente local e na nuvem, sem URL pública, ao custo de até 15 s de atraso.
 
@@ -55,7 +55,7 @@ O G1 publicou o schema em `contrato/schemas/CitizenReport.schema.json`. Os campo
 
 Acordos com os outros grupos para a devolutiva:
 
-- **Com o G4 (aberto):** publicar a `PolicyRecommendation` com os ids dos `CitizenReport` usados em `evidence` e os municípios em `affectedMunicipalities`. Sem os ids, sai só o post das contas oficiais, sem resposta nas threads.
+- **Com o G4 (resolvido em 21/12):** a recomendação traz os relatos usados em `sourceReports` e os municípios em `affectedMunicipalities`.
 - **Com o G5 (resolvido em 18/12):** o cockpit grava `status` e `citizenResponse` (até 400 caracteres) na mesma requisição.
 
 ## Cronograma
@@ -64,8 +64,8 @@ Acordos com os outros grupos para a devolutiva:
 | :- | :- |
 | 1 | Duas instâncias Mastodon federadas com @natal e @parnamirim (feito) e proposta do CitizenReport entregue ao G1 no Docs (feito; extras incluídos no contrato em 17/12) |
 | 2 | Bot de ingestão publicando no Orion e simulador de cidadãos com o roteiro da BR-101 (feito em 18/12) |
-| 3 | Devolutiva nas contas oficiais e nas threads (feita em 18/12 e validada em 19/12 com o cockpit do G5 no ambiente local; falta repetir com o Orion na nuvem) |
-| 4 | Ensaio da demo ponta a ponta e as outras três cidades, se der tempo |
+| 3 | Devolutiva nas contas oficiais e nas threads (feita em 18/12 e validada em 19/12 com o cockpit do G5 no ambiente local) |
+| 4 | Demo completa no ambiente local com a recomendação do G4 (feita em 21/12); falta o ensaio na nuvem com os cinco grupos |
 
 O simulador tira a dependência de gente digitando ao vivo na apresentação e serve aos outros grupos para testar desde a semana 2.
 
@@ -94,10 +94,12 @@ O simulador tira a dependência de gente digitando ao vivo na apresentação e s
 - [x] Posts em todos os municípios de `affectedMunicipalities` (19/12)
 - [x] Aprovação real pelo cockpit do G5, com `citizenResponse` (18/12)
 - [x] Publicar uma devolutiva aprovada pelo cockpit do G5, no ambiente local e com login (19/12)
-- [ ] Repetir com o Orion do G1 na nuvem
+- [x] Devolutiva sem resposta repetida quando o relato não fecha, e tolerante a recomendação malformada (21/12)
 
 ### Semana 4: demo
 - [x] Testar a primeira execução num clone limpo, com os cinco módulos (19/12)
 - [x] README do grupo cobrindo o bot e o simulador
-- [ ] Ensaio da demo ponta a ponta, com recomendação gerada pelo G4
+- [x] Demo completa no ambiente local, com recomendação gerada pelo G4 (21/12)
+- [ ] Ensaio na nuvem com os cinco grupos e aprovação pela tela
+- [ ] Instalação em outra máquina
 - [ ] São Gonçalo, Macaíba e Extremoz como contas @cidade (se der tempo)

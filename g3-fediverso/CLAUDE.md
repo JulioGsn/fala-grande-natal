@@ -10,7 +10,7 @@ Git: quando pedirem commit/push, fazer **sempre direto na `main`**, sem criar br
 - Repositório central: `github.com/raduanoliveira/fala-grande-natal` (upstream). Fork do usuário: `github.com/welkson/fala-grande-natal` (`origin`, por SSH). Clone local: `/Users/welkson/Research/fala-grande-natal`. O remoto `upstream` ainda não foi configurado.
 - A raiz do monorepo tem `.gitignore` próprio que **não** cobre nossos segredos. O `g3-fediverso/.gitignore` cobre `certs/`, `data/` e `credenciais/`. **`env/` é versionado de propósito** desde 16/12/2026 (PoC acadêmica, pedido do usuário) para os colegas subirem a stack sem gerar segredos; não reutilizar esses segredos fora do ambiente local. Conferir com `git status` antes de commitar.
 - Só mexer em `g3-fediverso/`. `contrato/` e `g1-core/` são do G1: mudança de schema ou `@context` vira **pedido no Docs do projeto** (seção do grupo ou "Pedidos ao G1"), não edição direta. Docs: https://docs.google.com/document/d/1KeN6VBO9b5P9a6g1peKhIYmDU5CA1Jj1OwXcUNKnkug/edit
-- Feito: instâncias Mastodon federadas, contas, tokens, `ponte/` e `simulador/` (18/12/2026). Devolutiva validada no ambiente local com o cockpit do G5 (19/12); **falta** o G1 na nuvem e o ensaio geral com o G4.
+- Feito: instâncias Mastodon federadas, contas, tokens, `ponte/` e `simulador/` (18/12/2026). Devolutiva validada no ambiente local com o cockpit do G5 (19/12) e ciclo completo local com a recomendação do G4 (21/12). **Falta** o ensaio na nuvem com os cinco grupos e a instalação em outra máquina.
 
 ## Contexto acadêmico
 
@@ -115,7 +115,7 @@ Headers: `Content-Type: application/ld+json` e `Accept: application/ld+json`. Qu
 2. **`theme`** é enum: `transito`, `transporte`, `saude`, `seguranca`, `outro` (sem acento). `#onibus` mapeia para `transporte`.
 3. **`location` é obrigatória.** Sem local reconhecido, vai o centroide do `Municipality`, sem `address_string` nem `refRoadSegment` (regra aceita pelo G1 em 17/12, está no schema).
 4. **IDs com maiúscula** (`Municipality:Parnamirim`, `RoadSegment:Parnamirim:BR101`). Nosso esboço usava minúsculas e `br101-km95`: não existe segmento por km, só um `RoadSegment` BR101 por município, posicionado no centroide.
-5. **`PolicyRecommendation` (19/12):** `citizenResponse` e `affectedMunicipalities` já são usados por G3 e G5, mas ainda não estão no schema nem no `@context` (caem no vocabulário padrão). Quando o G1 incluir os termos, o nome expandido muda: recriar as entidades antigas. `scope` é obrigatório no schema, mas o Orion 1.14 o descarta.
+5. **`PolicyRecommendation` (21/12):** `citizenResponse`, `affectedMunicipalities` e `sourceReports` estão no contrato, e `scopeLevel` substituiu `scope` (que o Orion 1.14 descartava). Recomendações gravadas antes da inclusão dos termos têm nomes expandidos antigos: recriar. O G1 deixa `CitizenReport` fora da federação e o PEP só em observação (pedido do G3, para não atrapalhar a demo).
 6. **Tudo é por tenant**, inclusive as consultas: a devolutiva lê os 5. Não assumir que a federação propaga subscrições.
 7. ~~`refMunicipality` no seed~~ e ~~extras do `CitizenReport` fora do `@context`~~: resolvidos pelo G1 em 17/12 (commit `f71a90c`). O schema agora descreve os extras; `CitizenReport.status` é `open` ou `closed`.
 
@@ -163,9 +163,11 @@ Headers: `Content-Type: application/ld+json` e `Accept: application/ld+json`. Qu
    - **Polling** das `PolicyRecommendation` com `status = aprovada` nos 5 tenants, e não subscrição: o Orion do Codespace não alcança um webhook no Mac.
    - **Sem `--publicar`, só ensaia** (inclusive pelo compose). O modo contínuo ignora aprovações anteriores à primeira execução; para essas, usar `--id`.
    - Publica só o `citizenResponse` (G5: obrigatório, até 400 caracteres, gravado junto com o status). Posta nas contas oficiais do município, dos `affectedMunicipalities` (opcional, usado pelo G5) e dos relatos citados, e responde nas threads.
-   - Relatos de origem: ids de `CitizenReport` em `evidence` ou `sourceReports`. O G4 ainda não confirmou que vai informá-los.
+   - Relatos de origem: ids de `CitizenReport` em `sourceReports` (onde o G4 publica desde o PR #16) ou `evidence`. O G4 só cita relatos de trânsito/transporte com `refRoadSegment`.
    - A tabela `devolutiva` e o `Idempotency-Key` evitam post repetido. Depois de responder, o `CitizenReport` passa a `closed`.
-   - No Orion 1.14, `scope` é descartado na gravação e lista de um item volta como valor simples.
+   - O post é registrado **antes** de fechar o relato. Se o fechamento falhar, o relato fica na tabela `fechamento` e só ele é tentado de novo: o `Idempotency-Key` do Mastodon dura cerca de 1 h e não basta (corrigido em 21/12).
+   - Recomendação malformada (ex.: sem `municipality`) é ignorada com um aviso no log, sem parar as outras: o Orion da nuvem é compartilhado (21/12).
+   - No Orion 1.14, lista de um item volta como valor simples.
 3. **`simulador/` — feito em 18/12/2026.** Posta `roteiro.json` (ou `--roteiro roteiro-municipios.json`, que cobre os 5 municípios) com as contas de cidadãos, depois de disparar a crise no G2 (`--sem-g2` e `--rapido` são opcionais).
 4. **Compose integrado.** Ponte, devolutiva e simulador ficam em profiles porque a rede externa `fala-g1` só existe com o G1 no ar.
 
@@ -193,8 +195,8 @@ Obrigatórios do contrato + extras da turma/Open311. `service_request_id`, `requ
 
 ### Pedidos pendentes (vão pelo Docs, para o G1 atualizar `contrato/`)
 
-- **G4:** publicar a `PolicyRecommendation`, com os ids dos `CitizenReport` em `evidence` e os municípios em `affectedMunicipalities`; atender também Parnamirim.
-- **G1:** incluir `citizenResponse` e `affectedMunicipalities` no contrato, resolver o `scope` e ligar o Codespace para o ensaio.
-- **G5:** ligar o login na demo. O campo de resposta e os valores de `status` estão resolvidos.
+- ~~**G4:** publicar a `PolicyRecommendation` com relatos e municípios, atendendo também Parnamirim~~ (resolvido no PR #16, 21/12). Na nuvem: `BROKER_TENANTS` com as URLs públicas e chamar `/policy-recommendation` até 30 min depois dos posts.
+- **G1:** ~~contrato e `scope`~~ (resolvidos); falta ligar o Codespace com portas públicas para o ensaio.
+- **G5:** aprovar pela tela no ensaio na nuvem e ligar o login na demo.
 - ~~**G1:** extras do `CitizenReport`, regra de `location`, `municipality` no seed, contexto do seed e registrations~~ (tudo resolvido até 17/12).
 - Detalhe completo em `docs/pedidos-g1.md`.

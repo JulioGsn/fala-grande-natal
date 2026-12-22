@@ -6,6 +6,8 @@ Responsável: Welkson (G3) · 15/12/2026 · revisto em 16/12/2026 após o merge 
 
 **Atualização de 19/12/2026:** o item 5 funciona com o G5, e o 6 está resolvido (valores confirmados; a devolutiva lê os 5 tenants). No item 4, bastam os ids em `evidence`, sem criar `sourceReports`. Falta o G1 incluir `citizenResponse` e `affectedMunicipalities` no schema e no `@context`, e tratar o `scope`, que o Orion 1.14 descarta ao gravar.
 
+**Atualização de 21/12/2026: todos os itens estão resolvidos.** O G1 incluiu `citizenResponse`, `affectedMunicipalities` e `sourceReports` no contrato e trocou `scope` por `scopeLevel`. No item 4 valeu `sourceReports`, e não `evidence`: é onde o G4 publica os ids desde o PR #16 (a devolutiva lê os dois). O PEP do G1 fica só em observação, a pedido do G3, para não atrapalhar a demo.
+
 Contexto: lemos `contrato/` do repositório central (commit `c3a488c`) e validamos o esboço do `CitizenReport` contra o schema. Os pedidos abaixo seguem o roteiro do README: tipo afetado, tipo de atributo, obrigatório ou opcional, quem publica e quem consome, e um payload de exemplo em NGSI-LD normalized.
 
 | # | Tipo afetado | Pedido | Decide |
