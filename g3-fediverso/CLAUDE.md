@@ -147,7 +147,8 @@ Headers: `Content-Type: application/ld+json` e `Accept: application/ld+json`. Qu
 ## Próximos passos do G3
 
 1. **`ponte/` — feita em 18/12/2026.** Serviço no profile `ponte` do compose, só com `requests`.
-   - **Polling** a cada 5 s com `min_id` (decisão do usuário; sem streaming). O cursor só avança depois de gravar no Orion, então queda de rede não perde post. Na primeira execução não importa o histórico.
+   - **Polling** a cada 5 s, com cursor por fonte (decisão do usuário; sem streaming). O cursor só avança depois de gravar no Orion, então queda de rede não perde post. Na primeira execução não importa o histórico.
+   - **Limite do Mastodon (achado na VPS em 22/12):** a regra `throttle_authenticated_paging` permite só 300 consultas paginadas (`min_id`, `max_id`, `since_id`, `page`) por conta a cada 15 min. Com `min_id` em toda consulta, a ponte fazia 540 e travava com 429 depois de ~8 min (nos testes locais curtos nunca apareceu). Agora a consulta normal pede os 40 mais recentes sem `min_id` e filtra pelo cursor; só pagina quando os 40 vêm todos novos. Não voltar a usar `min_id` em todo ciclo.
    - Lê as hashtags `transito`, `onibus`, `transporte`, `saude` e `seguranca` em dois grupos (o Mastodon considera só 4 por consulta, contando a principal, e descarta as demais sem avisar; ele ignora acentos) com `local=true`, e as menções às contas oficiais.
    - Ignora posts restritos e diretos, e os das contas oficiais (senão a devolutiva viraria relato).
    - Município, nesta ordem: hashtag, bairro ou via, conta @cidade mencionada, instância do autor.
