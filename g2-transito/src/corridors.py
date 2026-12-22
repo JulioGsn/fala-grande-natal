@@ -332,9 +332,9 @@ ROAD_SEGMENTS: list[RoadSegmentSpec] = [
         midpoint=(-35.2910, -5.7785),
     ),
     RoadSegmentSpec(
-        segment_id="Macaiba:BR101",
+        segment_id="Macaiba:BR304",
         road_segment_urn="urn:ngsi-ld:RoadSegment:Macaiba:BR101",
-        name="Macaíba · Corredor BR-304 / Acesso BR-101",
+        name="Macaíba · Corredor BR-304",
         corridor="BR-304",
         municipality="macaiba",
         normal_speed_kmh=55.0,
@@ -347,9 +347,9 @@ ROAD_SEGMENTS: list[RoadSegmentSpec] = [
         midpoint=(-35.3120, -5.8620),
     ),
     RoadSegmentSpec(
-        segment_id="Extremoz:BR101",
+        segment_id="Extremoz:RN160Norte",
         road_segment_urn="urn:ngsi-ld:RoadSegment:Extremoz:BR101",
-        name="Extremoz · Corredor RN-160 Norte / Acesso BR-101",
+        name="Extremoz · Corredor RN-160 Norte",
         corridor="RN-160 Norte",
         municipality="extremoz",
         normal_speed_kmh=52.0,
