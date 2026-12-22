@@ -198,6 +198,8 @@ PANEL_HTML = """<!DOCTYPE html>
         <button onclick="inspectMun('natal', 'TrafficFlowObserved')">Fluxo (natal)</button>
         <button onclick="inspectMun('parnamirim', 'Vehicle')">Ônibus Linha 54 (parnamirim)</button>
         <button onclick="inspectMun('saogoncalo', 'Vehicle')">Ônibus Linha 120 (saogoncalo)</button>
+        <button onclick="inspectMun('macaiba', 'Vehicle')">Ônibus Linha M (macaiba)</button>
+        <button onclick="inspectMun('extremoz', 'Vehicle')">Ônibus Linha 122 (extremoz)</button>
         <button onclick="inspectMun('natal', 'RoadSegment')">RoadSegment do G1 (natal)</button>
       </div>
       <pre id="inspect-box">Clique em um botão acima para consultar a API NGSI-LD dos brokers oficiais do G1.</pre>

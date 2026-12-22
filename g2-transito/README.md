@@ -34,11 +34,12 @@ docker compose up -d --build
 | Natal | `orion-natal:1026` (`localhost:1026`) | `natal` | `GtfsRoute`, `GtfsStop`, `Vehicle`, `TrafficFlowObserved`, `Alert` |
 | Parnamirim | `orion-metro:1026` (`localhost:1027`) | `parnamirim` | `GtfsRoute`, `GtfsStop`, `Vehicle`, `TrafficFlowObserved`, `Alert` |
 | São Gonçalo do Amarante | `orion-metro:1026` (`localhost:1027`) | `saogoncalo` | `GtfsRoute`, `GtfsStop`, `Vehicle`, `TrafficFlowObserved` |
-| Macaíba / Extremoz | `orion-metro:1026` (`localhost:1027`) | `macaiba` / `extremoz` | Configurados em `config/brokers.yaml` |
+| Macaíba | `orion-metro:1026` (`localhost:1027`) | `macaiba` | `GtfsRoute`, `GtfsStop`, `Vehicle`, `TrafficFlowObserved` |
+| Extremoz | `orion-metro:1026` (`localhost:1027`) | `extremoz` | `GtfsRoute`, `GtfsStop`, `Vehicle`, `TrafficFlowObserved` |
 
 Alinhamento semântico com o seed do G1:
-- `municipality`: `Relationship` apontando para `urn:ngsi-ld:Municipality:<Slug>` (`Natal`, `Parnamirim`, `SaoGoncalo`, etc.).
-- `refRoadSegment`: aponta para os `RoadSegment` semeados pelo G1 (`urn:ngsi-ld:RoadSegment:Natal:BR101`, `urn:ngsi-ld:RoadSegment:Parnamirim:BR101`, `urn:ngsi-ld:RoadSegment:SaoGoncalo:BR101`).
+- `municipality`: `Relationship` apontando para `urn:ngsi-ld:Municipality:<Slug>` (`Natal`, `Parnamirim`, `SaoGoncalo`, `Macaiba`, `Extremoz`).
+- `refRoadSegment`: aponta para os `RoadSegment` semeados pelo G1 (`urn:ngsi-ld:RoadSegment:Natal:BR101`, `Parnamirim:BR101`, `SaoGoncalo:BR101`, `Macaiba:BR101`, `Extremoz:BR101`).
 - `@context` / `Link`: `http://g1-context/context.jsonld` (padrão via `NGSILD_CONTEXT_URL`). Não use `localhost:8008` nesses headers — o Orion não alcança.
 
 ---
