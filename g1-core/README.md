@@ -167,9 +167,20 @@ docker compose logs -f pep-natal pep-metro                                      
 
 Para bloquear de verdade faltam: exigir o token, validar a assinatura no Keycloak e cadastrar a claim `municipio` nos usuários. Detalhes em [`docs/questoes-valerio.md`](docs/questoes-valerio.md#o-que-falta-e-por-quê).
 
-## Codespace central
+## VM de integração
 
-Para sessões de integração com os outros grupos, o core roda num GitHub Codespace (configuração `G1 · Core FIWARE (Codespace central)`, em `.devcontainer/g1-core/`). A stack sobe sozinha quando o Codespace liga. No começo da sessão, no terminal do Codespace:
+A stack inteira (G1 a G5) roda numa VM temporária mantida pelo Welkson (G3), em `/opt/fala-grande-natal`. Da internet só entram as portas 1026 e 1027 (os PEPs); o resto fica na rede interna. Para atualizar o G1 depois de um merge:
+
+```bash
+cd /opt/fala-grande-natal && sudo git pull
+cd g1-core && sudo docker compose up -d --build && sudo ./scripts/recarregar-contexto.sh && sudo ./scripts/verify.sh
+```
+
+Se a VM tiver alteração local num arquivo que veio no merge, descarte antes do pull (`sudo git checkout -- <arquivo>`).
+
+## Codespace central (reserva)
+
+Se a VM cair, o core roda num GitHub Codespace (configuração `G1 · Core FIWARE (Codespace central)`, em `.devcontainer/g1-core/`). A stack sobe sozinha quando o Codespace liga. No começo da sessão, no terminal do Codespace:
 
 ```bash
 cd g1-core && ./scripts/codespace-sessao.sh

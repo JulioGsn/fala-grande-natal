@@ -1,5 +1,7 @@
 # Conectar no core do G1 pelo Codespace
 
+> O ambiente de integração agora é a VM (`http://2.31.132.32:1026` e `:1027`); ver [Ambiente de integração](../../README.md#ambiente-de-integração-vm). Este guia vale para o Codespace do G1, que fica de reserva caso a VM caia. O que muda no seu módulo é o mesmo nos dois casos: só a URL dos brokers.
+
 Em sessões de integração combinadas, o G1 sobe o core num GitHub Codespace e manda no grupo quatro URLs públicas. Cada grupo roda o próprio módulo onde quiser (na sua máquina ou no seu Codespace) e aponta para essas URLs.
 
 | Serviço | URL na sessão | Tenants |
@@ -9,7 +11,7 @@ Em sessões de integração combinadas, o G1 sobe o core num GitHub Codespace e 
 | Contrato (só leitura) | `https://<codespace>-8008.app.github.dev/context.jsonld` | — |
 | QuantumLeap (histórico) | `https://<codespace>-8668.app.github.dev` | header `Fiware-Service: <tenant>` |
 
-O `<codespace>` vem na mensagem do G1. As URLs da sessão atual estão no [README da raiz](../../README.md#sessões-de-integração-codespace-do-g1).
+O `<codespace>` vem na mensagem do G1, quando o Codespace for ligado.
 
 ## O que muda no seu módulo
 

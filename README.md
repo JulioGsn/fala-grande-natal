@@ -146,16 +146,18 @@ Desligue o G1 por último. Os dados ficam guardados, desde que você não use `-
 
 ## Subir só o seu grupo, com o Orion na nuvem
 
-Nas sessões combinadas, o G1 liga o core num Codespace, e você sobe apenas o seu módulo. As URLs e os cuidados estão em [Sessões de integração](#sessões-de-integração-codespace-do-g1).
+A stack inteira roda numa VM de integração, e você sobe apenas o seu módulo apontando para os Orion dela. As URLs e os cuidados estão em [Ambiente de integração](#ambiente-de-integração-vm).
 
-Confira se a sessão está no ar e prepare o terminal. Os blocos de cada grupo usam estas variáveis:
+Confira se a VM responde e prepare o terminal. Os blocos de cada grupo usam estas variáveis:
 
 ```bash
-export NATAL=https://redesigned-potato-76vqg5r4x5cg5p-1026.app.github.dev
-export METRO=https://redesigned-potato-76vqg5r4x5cg5p-1027.app.github.dev
-curl -s -o /dev/null -w '%{http_code}\n' $NATAL/version   # 200: no ar · 404: desligado
+export NATAL=http://2.31.132.32:1026
+export METRO=http://2.31.132.32:1027
+curl -s -m 8 $NATAL/pep/saude; echo                       # {"ok":true,...}: no ar
 docker network create fala-g1                             # ignore o erro se ela já existir
 ```
+
+Se o `curl` não responder, a sua rede pode estar bloqueando portas altas (a da UFRN bloqueia). Veja o [túnel SSH](#ambiente-de-integração-vm).
 
 **O broker é compartilhado:** o que você gravar aparece para todos os grupos.
 
@@ -192,9 +194,10 @@ A devolutiva recebe os mesmos dois `-e`. Para parar a ponte: `docker rm -f g3-po
 No `g4-ia/.env`, além da `GROQ_API_KEY`:
 
 ```ini
-BROKER_URI=https://redesigned-potato-76vqg5r4x5cg5p-1026.app.github.dev
+BROKER_URI=http://2.31.132.32:1026
 BROKER_TENANT=natal
 AI_WEBHOOK_URI=
+BROKER_TENANTS=natal,parnamirim@http://2.31.132.32:1027,saogoncalo@http://2.31.132.32:1027,macaiba@http://2.31.132.32:1027,extremoz@http://2.31.132.32:1027
 ```
 
 ```bash
@@ -204,18 +207,16 @@ curl -fsS -X POST http://localhost:8004/sync                 # busca os relatos
 curl -fsS -X POST http://localhost:8004/discussion-summary   # publica a síntese
 ```
 
-Com `AI_WEBHOOK_URI` vazio, os relatos só chegam pelo `/sync`. Para recebê-los na hora, informe ali a URL pública do seu webhook, terminada em `/notify`. Para os outros municípios, use a URL do Orion Metro e o tenant correspondente.
+Com `AI_WEBHOOK_URI` vazio, os relatos só chegam pelo `/sync`. Para recebê-los na hora, informe ali a URL pública do seu webhook, terminada em `/notify`. O `BROKER_TENANTS` faz o G4 ler cada município no broker dono dele: os relatos não atravessam a federação.
 
 ### G5
 
-O cockpit já aponta para a nuvem:
-
 ```bash
 cd g5-cockpit
-G5_AUTO_REGISTER_SUBSCRIPTIONS=false docker compose up -d --build
+ORION_NATAL_URL=$NATAL ORION_METRO_URL=$METRO G5_AUTO_REGISTER_SUBSCRIPTIONS=false docker compose up -d --build
 ```
 
-Abra http://localhost:3005. A variável evita regravar as subscriptions do Codespace do G5; a tela se atualiza a cada 10 segundos. Nesse modo não há login, e as aprovações valem para todos.
+Abra http://localhost:3005. A variável evita regravar as subscriptions do G5 que já estão no broker; a tela se atualiza a cada 10 segundos. Nesse modo não há login, e as aprovações valem para todos. O QuantumLeap da VM não fica exposto: para ver o histórico no cockpit local, abra o [túnel SSH](#ambiente-de-integração-vm) e aponte o `QUANTUMLEAP_URL` para a porta 8668 dele.
 
 ## Como conectar no Orion
 
@@ -246,22 +247,26 @@ curl -s 'http://localhost:1026/ngsi-ld/v1/entities?type=Municipality&local=true'
 
 Portas, containers, Keycloak, QuantumLeap e PEP: [`g1-core/README.md`](g1-core/README.md). Por que mudou: [questões do prof. Valério](g1-core/docs/questoes-valerio.md).
 
-## Sessões de integração (Codespace do G1)
+## Ambiente de integração (VM)
 
-Ninguém precisa subir o G1 na própria máquina para integrar. Nas sessões combinadas, o G1 liga o core num GitHub Codespace e cada grupo aponta o seu módulo para estas URLs:
+Ninguém precisa subir o G1 na própria máquina para integrar. A stack inteira (G1 a G5) roda numa VM temporária, mantida pelo Welkson (G3) até o fim da disciplina. O repositório fica em `/opt/fala-grande-natal` e é atualizado com `git pull` depois de cada merge. Da internet, só os dois Orion ficam acessíveis, sempre pelo PEP:
 
 | Serviço | URL | Tenants |
 |---|---|---|
-| Orion Natal | `https://redesigned-potato-76vqg5r4x5cg5p-1026.app.github.dev` | `natal` |
-| Orion Metro | `https://redesigned-potato-76vqg5r4x5cg5p-1027.app.github.dev` | `parnamirim`, `saogoncalo`, `macaiba`, `extremoz` |
-| Contrato (só leitura) | `https://redesigned-potato-76vqg5r4x5cg5p-8008.app.github.dev/context.jsonld` | — |
-| QuantumLeap (histórico) | `https://redesigned-potato-76vqg5r4x5cg5p-8668.app.github.dev` | header `Fiware-Service: <tenant>` |
+| Orion Natal | `http://2.31.132.32:1026` | `natal` |
+| Orion Metro | `http://2.31.132.32:1027` | `parnamirim`, `saogoncalo`, `macaiba`, `extremoz` |
 
-Fora das sessões o Codespace fica desligado e as URLs não respondem. Se o G1 recriar o Codespace, as URLs mudam e saem nesta tabela.
+Contrato (8008), QuantumLeap (8668) e Keycloak (8080) ficam só na rede interna da VM. Os módulos que rodam nela usam esses serviços pelo nome do container. O contrato para leitura está em [`contrato/`](contrato/).
 
 - **O que muda:** principalmente o endereço do broker. `http://orion-natal:1026` vira a URL do Orion Natal, e `http://orion-metro:1026` vira a do Orion Metro. Tenants, headers e payloads continuam iguais.
-- **O `@context` e o `Link` não mudam:** continuam `http://g1-context/context.jsonld`, porque quem resolve esse endereço é o Orion dentro do Codespace.
-- **Subscriptions:** o endpoint de notificação precisa ser uma URL pública. O Orion do Codespace não enxerga o seu `localhost`.
+- **O `@context` e o `Link` não mudam:** continuam `http://g1-context/context.jsonld`, porque quem resolve esse endereço é o Orion dentro da VM.
+- **Subscriptions:** o endpoint de notificação precisa ser uma URL pública. O Orion da VM não enxerga o seu `localhost`.
+- **Relatos:** leia o `CitizenReport` de cada município no broker dele. Pelo Orion de Natal, os relatos de Parnamirim voltam vazios.
+- **Rede que bloqueia portas altas** (ex.: a da UFRN): o `curl` dá timeout. Quem tem conta na VM (peça ao Welkson) abre um túnel e usa `http://localhost:1026` e `:1027` como se o core fosse local. O mesmo túnel dá acesso ao QuantumLeap:
+
+  ```bash
+  ssh -N -L 1026:localhost:1026 -L 1027:localhost:1027 -L 8668:localhost:8668 <usuario>@2.31.132.32
+  ```
 - **Ids próprios:** o broker é compartilhado, então use o prefixo do grupo (`urn:ngsi-ld:<Tipo>:<Município>:<grupo>-...`) e não apague entidades de outros grupos.
 - **Rede `fala-g1`:** se o compose do seu módulo usa essa rede e reclamar que ela não existe, rode uma vez `docker network create fala-g1`.
 - **Portas públicas e sem autenticação:** não gravem dados pessoais.
@@ -271,11 +276,13 @@ Teste rápido (deve voltar o `Municipality` de Natal):
 ```bash
 curl -s -H 'NGSILD-Tenant: natal' \
   -H 'Link: <http://g1-context/context.jsonld>; rel="http://www.w3.org/ns/json-ld#context"; type="application/ld+json"' \
-  'https://redesigned-potato-76vqg5r4x5cg5p-1026.app.github.dev/ngsi-ld/v1/entities?type=Municipality'
+  'http://2.31.132.32:1026/ngsi-ld/v1/entities?type=Municipality'
 ```
 
 Comandos de cada módulo: [Subir só o seu grupo, com o Orion na nuvem](#subir-só-o-seu-grupo-com-o-orion-na-nuvem).  
-Passo a passo, exemplo de `brokers.yaml` e como criar o Codespace do seu grupo: [`g1-core/docs/conectar-via-codespace.md`](g1-core/docs/conectar-via-codespace.md).
+Exemplo de `brokers.yaml` e como criar o Codespace do seu grupo: [`g1-core/docs/conectar-via-codespace.md`](g1-core/docs/conectar-via-codespace.md).
+
+O Codespace do G1 fica de reserva, desligado. Se a VM cair, o G1 liga o Codespace e avisa as URLs no grupo.
 
 ## Como contribuir (fork + PR)
 
