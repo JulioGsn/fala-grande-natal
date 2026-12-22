@@ -26,6 +26,7 @@ INTERVALO = float(os.environ.get("DEVOLUTIVA_INTERVALO", "15"))
 LIMITE_POST = 500
 LINK = f'<{CONTEXTO}>; rel="http://www.w3.org/ns/json-ld#context"; type="application/ld+json"'
 PAGINA = 100
+MALFORMADAS = set()  # para avisar uma vez só por recomendação
 
 
 def abrir_banco(pasta):
@@ -35,6 +36,11 @@ def abrir_banco(pasta):
         """CREATE TABLE IF NOT EXISTS devolutiva (
             recomendacao TEXT NOT NULL, destino TEXT NOT NULL, resultado TEXT NOT NULL,
             PRIMARY KEY (recomendacao, destino))"""
+    )
+    # Relatos já respondidos que ainda não passaram a closed no Orion
+    banco.execute(
+        """CREATE TABLE IF NOT EXISTS fechamento (
+            relato TEXT PRIMARY KEY, tenant TEXT NOT NULL, recomendacao TEXT NOT NULL)"""
     )
     banco.commit()
     return banco
@@ -70,9 +76,10 @@ def planejar(banco, rec):
     resposta = str(rec.get("citizenResponse", {}).get("value") or "").strip()
     if rec.get("status", {}).get("value") != "aprovada" or not resposta:
         return []
-    tenant = tenant_do(rec["municipality"]["object"])
+    municipio = (rec.get("municipality") or {}).get("object")
+    tenant = tenant_do(municipio)
     if tenant is None:
-        log.error("%s: município desconhecido %s", rec["id"], rec["municipality"]["object"])
+        log.error("%s: município desconhecido %s", rec["id"], municipio)
         return []
     # affectedMunicipalities é opcional (proposta do G3, já usada pelo G5)
     afetados = {
@@ -191,14 +198,35 @@ def ler_aprovadas(tenant):
 def publicar(banco, sessoes, rec, postar=postar, fechar=fechar_relato):
     for post in pendentes(banco, rec):
         publicou = postar(sessoes, rec, post)
-        if "tenant" in post:
-            fechar(post)
+        # Registra o post antes de fechar o relato: se o Orion falhar no fechamento,
+        # a resposta não é postada de novo (o Idempotency-Key do Mastodon vale só ~1 h).
         banco.execute(
             "INSERT INTO devolutiva VALUES (?, ?, ?)",
             (rec["id"], post["destino"], "publicado" if publicou else "post apagado"),
         )
+        if "tenant" in post:
+            banco.execute(
+                "INSERT OR IGNORE INTO fechamento VALUES (?, ?, ?)",
+                (post["destino"], post["tenant"], rec["id"]),
+            )
         banco.commit()
         log.info("%s -> %s: %s", rec["id"], post["destino"][:50], "ok" if publicou else "post apagado")
+    fechar_pendentes(banco, rec["id"], fechar)
+
+
+def fechar_pendentes(banco, recomendacao, fechar=fechar_relato):
+    """Passa a closed os relatos já respondidos; o que falhar fica para o próximo ciclo."""
+    linhas = banco.execute(
+        "SELECT relato, tenant FROM fechamento WHERE recomendacao = ?", (recomendacao,)
+    ).fetchall()
+    for relato, tenant in linhas:
+        try:
+            fechar({"destino": relato, "tenant": tenant})
+        except requests.RequestException as erro:
+            log.warning("%s: relato respondido, mas não fechado; tento de novo: %s", relato[:50], erro)
+            continue
+        banco.execute("DELETE FROM fechamento WHERE relato = ?", (relato,))
+        banco.commit()
 
 
 def inicio(banco):
@@ -220,16 +248,22 @@ def ciclo(banco, tratar, so_id=None, desde=""):
             falhou = True
             continue
         for rec in aprovadas:
-            if so_id and rec["id"] != so_id:
-                continue
-            if rec["status"]["modifiedAt"] < desde:
-                continue
             try:
+                if so_id and rec["id"] != so_id:
+                    continue
+                if rec["status"]["modifiedAt"] < desde:
+                    continue
                 tratar(rec)
             except requests.RequestException as erro:
                 banco.rollback()
-                log.warning("%s: falha, tento de novo: %s", rec["id"], erro)
+                log.warning("%s: falha, tento de novo: %s", rec.get("id"), erro)
                 falhou = True
+            except (KeyError, TypeError, AttributeError, ValueError) as erro:
+                # O Orion é compartilhado: uma entidade malformada não pode parar as outras.
+                banco.rollback()
+                if rec.get("id") not in MALFORMADAS:
+                    MALFORMADAS.add(rec.get("id"))
+                    log.error("%s: recomendação malformada, ignorada: %r", rec.get("id"), erro)
     return falhou
 
 

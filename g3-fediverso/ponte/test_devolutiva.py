@@ -127,6 +127,43 @@ class Devolutiva(unittest.TestCase):
         self.assertTrue(falhou)
         self.assertEqual(len(vistos), 1)
 
+    def test_falha_ao_fechar_nao_repete_a_resposta(self):
+        orion_fora = [True]
+
+        def fechar(post):
+            if orion_fora[0]:
+                raise requests.HTTPError("401")
+            self.fechados.append(post["destino"])
+
+        r = rec(evidencias=[R1])
+        with self.assertLogs("devolutiva", "WARNING"):
+            devolutiva.publicar(self.banco, {}, r, lambda _, __, p: self.postados.append(p["destino"]) or True, fechar)
+            devolutiva.publicar(self.banco, {}, r, lambda _, __, p: self.postados.append(p["destino"]) or True, fechar)
+        self.assertEqual(self.postados, ["conta:natal", R1])
+        self.assertEqual(self.fechados, [])
+        orion_fora[0] = False
+        devolutiva.publicar(self.banco, {}, r, lambda *_: self.fail("postou de novo"), fechar)
+        devolutiva.publicar(self.banco, {}, r, lambda *_: self.fail("postou de novo"), fechar)
+        self.assertEqual(self.fechados, [R1])
+
+    def test_recomendacao_malformada_nao_para_as_outras(self):
+        sem_municipio = {"id": "urn:ngsi-ld:PolicyRecommendation:ruim", "status": {"value": "aprovada"}}
+        boa = rec(evidencias=[R1])
+        vistos = []
+
+        def tratar(r):
+            devolutiva.planejar(self.banco, r)
+            vistos.append(r["id"])
+
+        devolutiva.MALFORMADAS.clear()
+        ler = lambda tenant: [sem_municipio, boa] if tenant == "natal" else []
+        with mock.patch.object(devolutiva, "ler_aprovadas", ler), self.assertLogs("devolutiva", "ERROR") as logs:
+            self.assertFalse(devolutiva.ciclo(self.banco, tratar))
+            devolutiva.ciclo(self.banco, tratar)
+        self.assertEqual(vistos, [boa["id"], boa["id"]])
+        self.assertEqual(len(logs.records), 1)
+        self.assertEqual(self.destinos({**boa, "municipality": None}), [])
+
 
 if __name__ == "__main__":
     unittest.main()
